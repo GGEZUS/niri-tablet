@@ -1,0 +1,53 @@
+From 0e6b7bece2d2ca3b11ef8354ff47e3d4449753c3 Mon Sep 17 00:00:00 2001
+From: GGEZUS <coelho.b.ricardo@gmail.com>
+Date: Wed, 30 Dec 2026 03:07:59 +0000
+Subject: [PATCH 21/25] fix: address two clippy warnings in gesture code
+
+---
+ src/input/touch_swipe_tracker.rs | 11 ++++-------
+ src/ui/touch_points.rs           |  7 +++----
+ 2 files changed, 7 insertions(+), 11 deletions(-)
+
+diff --git a/src/input/touch_swipe_tracker.rs b/src/input/touch_swipe_tracker.rs
+index f1fe6bcf..ed6d9efe 100644
+--- a/src/input/touch_swipe_tracker.rs
++++ b/src/input/touch_swipe_tracker.rs
+@@ -266,13 +266,10 @@ impl TouchSwipeGestureTracker {
+         pos: Point<f64, Logical>,
+         timestamp: Duration,
+     ) -> Option<GestureEvent> {
+-        // Update stored position regardless of phase.
+-        if let Some(stored) = self.slots.get_mut(&slot) {
+-            *stored = pos;
+-        } else {
+-            // Motion for unknown slot — ignore.
+-            return None;
+-        }
++        // Update stored position regardless of phase. Motion for an unknown
++        // slot is ignored.
++        let stored = self.slots.get_mut(&slot)?;
++        *stored = pos;
+ 
+         // Only log motion once a sequence is underway; single-finger app
+         // scrolling in Idle would flood the stream.
+diff --git a/src/ui/touch_points.rs b/src/ui/touch_points.rs
+index e17c919e..568ccd68 100644
+--- a/src/ui/touch_points.rs
++++ b/src/ui/touch_points.rs
+@@ -100,10 +100,9 @@ impl TouchPoints {
+     }
+ 
+     pub fn motion(&mut self, slot: TouchSlot, pos: Point<f64, Logical>, min_fingers: usize) {
+-        match self.dots.get_mut(&slot) {
+-            Some(Dot::Active { pos: p, .. }) => *p = pos,
+-            // Motion for a lifted or unknown slot: nothing to move.
+-            _ => (),
++        // Motion for a lifted or unknown slot: nothing to move.
++        if let Some(Dot::Active { pos: p, .. }) = self.dots.get_mut(&slot) {
++            *p = pos;
+         }
+         self.update_qualification(min_fingers);
+     }
+-- 
+2.98.0
+

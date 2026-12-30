@@ -1,7 +1,7 @@
 From 489c2f5fb25c62b9ab7bad1893b474fee4ad6c87 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Mon, 7 Sep 2026 20:20:11 +0100
-Subject: [PATCH 13/20] feat(input): gesture debug logging behind gestures
+Subject: [PATCH 13/25] feat(input): gesture debug logging behind gestures
  debug-log
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

@@ -1,7 +1,7 @@
 From 80526adeddf102480612d26a8cac8008b54e7793 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Wed, 23 Sep 2026 01:58:18 +0100
-Subject: [PATCH 20/20] feat(gestures): swipe-more-left/right for extra-finger
+Subject: [PATCH 20/25] feat(gestures): swipe-more-left/right for extra-finger
  flicks
 
 Quick horizontal swipes with one finger more than touchscreen-swipe.fingers

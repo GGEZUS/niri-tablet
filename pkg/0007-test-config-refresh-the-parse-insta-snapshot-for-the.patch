@@ -1,7 +1,7 @@
 From 2f16d2843800feeb60156ebcda6f6cc3b80a2f00 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Sat, 22 Aug 2026 14:13:26 +0100
-Subject: [PATCH 07/20] test(config): refresh the parse insta snapshot for the
+Subject: [PATCH 07/25] test(config): refresh the parse insta snapshot for the
  touchscreen gesture fields
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

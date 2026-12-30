@@ -1,7 +1,7 @@
 From f9cdba56597ea11599484d8be80e6291c22820af Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Tue, 8 Sep 2026 05:51:07 +0100
-Subject: [PATCH 17/20] feat(input): horizontal swipe column-resize mode
+Subject: [PATCH 17/25] feat(input): horizontal swipe column-resize mode
 
 New touchscreen-swipe option: horizontal-swipe "move-view" (default,
 the animated view scroll) or "resize-column". In resize mode a quick

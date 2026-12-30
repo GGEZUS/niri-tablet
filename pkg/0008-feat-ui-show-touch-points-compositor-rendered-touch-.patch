@@ -1,7 +1,7 @@
 From 8a7df96aa4c3bee6d6fcf84a3d1160a24930193d Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Sat, 22 Aug 2026 14:30:21 +0100
-Subject: [PATCH 08/20] =?UTF-8?q?feat(ui):=20show-touch-points=20=E2=80=94?=
+Subject: [PATCH 08/25] =?UTF-8?q?feat(ui):=20show-touch-points=20=E2=80=94?=
  =?UTF-8?q?=20compositor-rendered=20touch=20point=20visualization?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

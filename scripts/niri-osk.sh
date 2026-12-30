@@ -16,13 +16,15 @@ H_PORTRAIT=520
 SOCKET=$(ls -t "/run/user/$(id -u)"/niri.wayland-*.sock 2>/dev/null | head -1)
 [ -n "$SOCKET" ] && export NIRI_SOCKET="$SOCKET"
 
+# Key off the logical width/height (transform already applied) rather than the
+# transform value: on portrait-native panels, the usual tablet hardware, the
+# transform at landscape is 90/270 and the old mapping served the portrait
+# height (issue #8: changing H_LANDSCAPE then did nothing).
 height_for_orientation() {
-    T=$(niri msg -j outputs 2>/dev/null | python3 -c \
-        "import json,sys; print(json.load(sys.stdin)['$OUTPUT']['logical']['transform'])" 2>/dev/null)
-    case "$T" in
-        90 | 270) echo "$H_PORTRAIT" ;;
-        *) echo "$H_LANDSCAPE" ;;
-    esac
+    H=$(niri msg -j outputs 2>/dev/null | python3 -c \
+        "import json,sys; o=json.load(sys.stdin)['$OUTPUT']['logical']; print('$H_PORTRAIT' if o['height'] > o['width'] else '$H_LANDSCAPE')" 2>/dev/null)
+    [ -n "$H" ] || H="$H_LANDSCAPE"
+    echo "$H"
 }
 
 case "${1:-toggle}" in

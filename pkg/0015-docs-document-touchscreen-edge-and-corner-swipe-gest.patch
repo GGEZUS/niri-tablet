@@ -1,7 +1,7 @@
 From 2f2a6843fedadfec91343517fab0ae86fee8fe47 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Mon, 7 Sep 2026 23:17:41 +0100
-Subject: [PATCH 15/20] docs: document touchscreen edge and corner swipe
+Subject: [PATCH 15/25] docs: document touchscreen edge and corner swipe
  gestures
 
 Add touchscreen-edge-swipe and touchscreen-corner-swipe sections to the

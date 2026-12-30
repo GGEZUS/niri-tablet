@@ -1,7 +1,7 @@
 From bebdff201fb1bdd4bd80145003e2aaa26774209f Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Thu, 20 Aug 2026 22:02:36 +0100
-Subject: [PATCH 06/20] fix(input): count late-joining fingers and fix deadlock
+Subject: [PATCH 06/25] fix(input): count late-joining fingers and fix deadlock
  in discrete swipes
 
 - Fingers landing between the recognition threshold arming (3rd finger

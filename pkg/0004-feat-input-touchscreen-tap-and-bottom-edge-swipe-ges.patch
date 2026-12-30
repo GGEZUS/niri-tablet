@@ -1,7 +1,7 @@
 From c6a4197337b17db8a0cf9c366a03c3976be47cba Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Thu, 20 Aug 2026 18:05:36 +0100
-Subject: [PATCH 04/20] feat(input): touchscreen tap and bottom-edge swipe
+Subject: [PATCH 04/25] feat(input): touchscreen tap and bottom-edge swipe
  gestures
 
 Extend the touchscreen swipe patchset:

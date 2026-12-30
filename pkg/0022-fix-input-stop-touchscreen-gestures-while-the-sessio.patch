@@ -1,0 +1,90 @@
+From 29537274802e82b833b52987bdbd2adb69259877 Mon Sep 17 00:00:00 2001
+From: GGEZUS <coelho.b.ricardo@gmail.com>
+Date: Wed, 30 Dec 2026 03:10:08 +0000
+Subject: [PATCH 22/25] fix(input): stop touchscreen gestures while the session
+ is locked
+
+Upstream v26.12 blocks touchpad swipe and Mod+MMB gestures while the
+session is locked; the touchscreen series did not, so animated swipes,
+column-resize and edge/corner grabs ran the layout behind the lock
+screen (their actions go through do_action, which refuses when locked,
+but the animated motion itself did not).
+
+Guard the touch point visualization, the swipe tracker feed and the
+edge/corner tracker arming with is_locked(), so nothing arms against
+the lock screen. Reset the tracker and suspension state in
+cancel_pointing_grabs (which locking runs), so a sequence interrupted
+mid-flight cannot wedge client delivery.
+
+Touch delivery itself is untouched: the lock screen receives touches
+exactly as before.
+---
+ src/input/mod.rs | 18 ++++++++++++++----
+ src/niri.rs      |  8 ++++++++
+ 2 files changed, 22 insertions(+), 4 deletions(-)
+
+diff --git a/src/input/mod.rs b/src/input/mod.rs
+index bf630227..4568c878 100644
+--- a/src/input/mod.rs
++++ b/src/input/mod.rs
+@@ -5047,7 +5047,11 @@ impl State {
+         self.sync_touch_debug_log();
+ 
+         // Touch point visualization (pure observer; never consumes events).
+-        if self.niri.config.borrow().gestures.show_touch_points != ShowTouchPoints::Off {
++        // Not while locked: nothing of the gesture stack should reach the
++        // lock screen.
++        if !self.niri.is_locked()
++            && self.niri.config.borrow().gestures.show_touch_points != ShowTouchPoints::Off
++        {
+             let min_fingers =
+                 usize::from(self.niri.config.borrow().gestures.touchscreen_swipe.fingers);
+             self.niri.touch_points.down(slot, pos, min_fingers);
+@@ -5059,9 +5063,14 @@ impl State {
+ 
+         // Always feed touchscreen swipe gesture tracker — we need to track all
+         // fingers even when smithay has an implicit touch grab on the surface.
+-        self.niri
+-            .touch_swipe_tracker
+-            .touch_down(slot, pos, Duration::from_micros(evt.time().micros()));
++        // While the session is locked no gesture processing happens at all:
++        // the tracker stays idle, so recognition cannot arm against the lock
++        // screen.
++        if !self.niri.is_locked() {
++            self.niri
++                .touch_swipe_tracker
++                .touch_down(slot, pos, Duration::from_micros(evt.time().micros()));
++        }
+ 
+         // Gesture ownership: once enough fingers for a touchscreen gesture are
+         // down, the compositor owns the whole sequence until the last finger
+@@ -5139,6 +5148,7 @@ impl State {
+         if edge_swipe_bound
+             && !self.niri.screenshot_ui.is_open()
+             && !self.niri.window_mru_ui.is_open()
++            && !self.niri.is_locked()
+         {
+             if let Some((output, _)) = self.niri.output_under(pos) {
+                 let geom = self
+diff --git a/src/niri.rs b/src/niri.rs
+index 3982a8ad..ac6d068a 100644
+--- a/src/niri.rs
++++ b/src/niri.rs
+@@ -2386,6 +2386,14 @@ impl State {
+         for tool in self.niri.seat.tablet_seat().get_tools().into_values() {
+             tool.unset_grab(self, SERIAL_COUNTER.next_serial(), time);
+         }
++
++        // The touchscreen gesture stack keeps no state across a lock (or any
++        // other pointing-grab teardown): a sequence interrupted mid-flight
++        // would otherwise leave the trackers armed and client delivery
++        // suspended for the rest of the session.
++        self.niri.touch_swipe_tracker.reset();
++        self.niri.touch_edge_swipe_tracker.reset();
++        self.niri.touch_input_suspended = false;
+     }
+ 
+     pub fn handle_pick_color(&mut self, tx: async_channel::Sender<Option<niri_ipc::PickedColor>>) {
+-- 
+2.98.0
+

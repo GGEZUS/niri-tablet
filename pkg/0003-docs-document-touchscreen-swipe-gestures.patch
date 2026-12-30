@@ -1,7 +1,7 @@
 From c476a027b9b7fb3403c117d6f7786b1e1ff041e3 Mon Sep 17 00:00:00 2001
 From: Mario St Jr <mariostjr@noctalia.dev>
 Date: Sun, 29 Mar 2026 12:17:38 -0300
-Subject: [PATCH 03/20] docs: document touchscreen swipe gestures
+Subject: [PATCH 03/25] docs: document touchscreen swipe gestures
 
 Add touchscreen section to the Gestures wiki page and document the
 touchscreen-swipe configuration options.

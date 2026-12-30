@@ -1,7 +1,7 @@
 From 7dbe906e8c2ac21dc352a0238f629eab6f05bf80 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Sat, 22 Aug 2026 21:06:55 +0100
-Subject: [PATCH 09/20] =?UTF-8?q?feat(input):=20hold-swipe=20touchscreen?=
+Subject: [PATCH 09/25] =?UTF-8?q?feat(input):=20hold-swipe=20touchscreen?=
  =?UTF-8?q?=20gestures=20=E2=80=94=20move=20windows=20with=20a=20held=20sw?=
  =?UTF-8?q?ipe?=
 MIME-Version: 1.0

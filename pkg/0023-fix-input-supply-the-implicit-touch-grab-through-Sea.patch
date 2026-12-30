@@ -1,0 +1,209 @@
+From 4b477ea6dff858a755550bdd6c71f86e105cc585 Mon Sep 17 00:00:00 2001
+From: GGEZUS <coelho.b.ricardo@gmail.com>
+Date: Wed, 30 Dec 2026 03:15:20 +0000
+Subject: [PATCH 23/25] fix(input): supply the implicit touch grab through
+ SeatHandler::touch_down_grab
+
+Smithay lets the compositor provide the implicit grab installed on
+every delivered touch-down, the pointer twin of which niri already
+overrides (click_grab). Provide our own TouchDownGrab through that hook
+instead of relying on the Smithay default.
+
+The gesture-ownership latch (the is::<TouchDownGrab<State>>() check
+before suspending delivery) now downcasts to a type niri owns, so
+recognising the compositor grab no longer reaches into Smithay types,
+and the grab has a home for future state. Behaviour is identical: the
+grab mirrors the Smithay TouchDownGrab event for event.
+---
+ src/handlers/mod.rs          |   9 ++++
+ src/input/mod.rs             |  11 ++--
+ src/input/touch_down_grab.rs | 100 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 115 insertions(+), 5 deletions(-)
+ create mode 100644 src/input/touch_down_grab.rs
+
+diff --git a/src/handlers/mod.rs b/src/handlers/mod.rs
+index 4e960f5f..7b184994 100644
+--- a/src/handlers/mod.rs
++++ b/src/handlers/mod.rs
+@@ -22,6 +22,7 @@ use smithay::input::pointer::{
+     self, CursorIcon, CursorImageStatus, Focus, PointerGrab, PointerHandle,
+ };
+ use smithay::input::tablet::TabletSeatHandler;
++use smithay::input::touch;
+ use smithay::input::{keyboard, Seat, SeatHandler, SeatState};
+ use smithay::output::Output;
+ use smithay::reexports::rustix::fs::{fcntl_setfl, OFlags};
+@@ -76,6 +77,7 @@ use smithay::wayland::xdg_activation::{
+ 
+ pub use crate::handlers::xdg_shell::KdeDecorationsModeState;
+ use crate::input::click_grab::ClickGrab;
++use crate::input::touch_down_grab::TouchDownGrab;
+ use crate::input::has_bind_shadowing_xx_hotkey;
+ use crate::layout::workspace::WorkspaceId;
+ use crate::layout::{ActivateWindow, LayoutElement};
+@@ -130,6 +132,13 @@ impl SeatHandler for State {
+     ) -> impl pointer::PointerGrab<Self> {
+         ClickGrab::new(start_data)
+     }
++
++    fn touch_down_grab(
++        &mut self,
++        start_data: touch::GrabStartData<Self>,
++    ) -> impl touch::TouchGrab<Self> {
++        TouchDownGrab::new(start_data)
++    }
+ }
+ 
+ impl TabletSeatHandler for State {
+diff --git a/src/input/mod.rs b/src/input/mod.rs
+index 4568c878..2e8627cc 100644
+--- a/src/input/mod.rs
++++ b/src/input/mod.rs
+@@ -34,8 +34,7 @@ use smithay::input::pointer::{
+ use smithay::input::tablet::tool::GrabStartData as TabletToolGrabStartData;
+ use smithay::input::tablet::{TabletDescriptor, TabletSeatHandler, TabletSeatTrait};
+ use smithay::input::touch::{
+-    DownEvent, GrabStartData as TouchGrabStartData, MotionEvent as TouchMotionEvent, TouchDownGrab,
+-    UpEvent,
++    DownEvent, GrabStartData as TouchGrabStartData, MotionEvent as TouchMotionEvent, UpEvent,
+ };
+ use smithay::input::{tablet, SeatHandler};
+ use smithay::output::Output;
+@@ -61,6 +60,7 @@ use crate::dbus::freedesktop_a11y::KbMonBlock;
+ #[cfg(feature = "dbus")]
+ use crate::dbus::gnome_shell::GlobalShortcutsPortalBinds;
+ use crate::input::click_grab::ClickGrab;
++use crate::input::touch_down_grab::TouchDownGrab;
+ use crate::layout::scrolling::ScrollDirection;
+ use crate::layout::{ActivateWindow, LayoutElement as _};
+ use crate::niri::{CastTarget, Niri, PointerVisibility, State};
+@@ -81,6 +81,7 @@ pub mod scroll_swipe_gesture;
+ pub mod scroll_tracker;
+ pub mod spatial_movement_grab;
+ pub mod swipe_tracker;
++pub mod touch_down_grab;
+ pub mod touch_edge_swipe;
+ pub mod touch_overview_grab;
+ pub mod touch_swipe_grab;
+@@ -5081,9 +5082,9 @@ impl State {
+         // drag-selecting under a hold-swipe.
+         let gestures_enabled =
+             !self.niri.config.borrow().gestures.touchscreen_swipe.off;
+-        // Smithay installs an implicit TouchDownGrab on every delivered
+-        // touch-down (it keeps the touch focused on the grabbed surface until
+-        // all points release), so `is_grabbed()` is true whenever the first
++        // Niri supplies the implicit touch grab itself (SeatHandler::touch_down_grab
++        // hands out our TouchDownGrab, which keeps the touch focused on the grabbed
++        // surface until all points release), so `is_grabbed()` is true whenever the first
+         // fingers of a gesture landed on an app window — the common case.
+         // That implicit grab does not own the stream the way our grabs do:
+         // treat it as "no grab" here. Without this, the ownership latch
+diff --git a/src/input/touch_down_grab.rs b/src/input/touch_down_grab.rs
+new file mode 100644
+index 00000000..d6f8f538
+--- /dev/null
++++ b/src/input/touch_down_grab.rs
+@@ -0,0 +1,100 @@
++use std::fmt;
++
++use smithay::input::touch::{
++    DownEvent, MotionEvent, OrientationEvent, ShapeEvent, TouchGrab, GrabStartData,
++    TouchInnerHandle, UpEvent,
++};
++use smithay::input::SeatHandler;
++use smithay::utils::{Logical, Point};
++
++// TouchDownGrab from Smithay, but provided by niri itself through
++// SeatHandler::touch_down_grab instead of the stock default.
++//
++// Behaviour is identical: the grab keeps the touch focused on the surface it
++// landed on until all fingers lift. Owning the type lets the gesture stack
++// recognise "the compositor's own implicit grab" by downcast without
++// reaching into Smithay's grab types, and gives it a place to carry state
++// later.
++pub struct TouchDownGrab<D: SeatHandler> {
++    /// Start data for this grab
++    pub start_data: GrabStartData<D>,
++    /// Currently active touch points
++    pub touch_points: usize,
++}
++
++impl<D: SeatHandler> TouchDownGrab<D> {
++    pub fn new(start_data: GrabStartData<D>) -> Self {
++        Self {
++            start_data,
++            touch_points: 1,
++        }
++    }
++}
++
++impl<D: SeatHandler + 'static> fmt::Debug for TouchDownGrab<D> {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        f.debug_struct("TouchDownGrab")
++            .field("start_data", &self.start_data)
++            .field("touch_points", &self.touch_points)
++            .finish()
++    }
++}
++
++impl<D: SeatHandler + 'static> TouchGrab<D> for TouchDownGrab<D> {
++    fn down(
++        &mut self,
++        data: &mut D,
++        handle: &mut TouchInnerHandle<'_, D>,
++        _focus: Option<(<D as SeatHandler>::TouchFocus, Point<f64, Logical>)>,
++        event: &DownEvent,
++    ) {
++        handle.down(data, self.start_data.focus.clone(), event);
++        self.touch_points += 1;
++    }
++
++    fn up(&mut self, data: &mut D, handle: &mut TouchInnerHandle<'_, D>, event: &UpEvent) {
++        handle.up(data, event);
++        self.touch_points = self.touch_points.saturating_sub(1);
++        if self.touch_points == 0 {
++            handle.unset_grab(self, data);
++        }
++    }
++
++    fn motion(
++        &mut self,
++        data: &mut D,
++        handle: &mut TouchInnerHandle<'_, D>,
++        _focus: Option<(<D as SeatHandler>::TouchFocus, Point<f64, Logical>)>,
++        event: &MotionEvent,
++    ) {
++        handle.motion(data, self.start_data.focus.clone(), event)
++    }
++
++    fn frame(&mut self, data: &mut D, handle: &mut TouchInnerHandle<'_, D>) {
++        handle.frame(data)
++    }
++
++    fn cancel(&mut self, data: &mut D, handle: &mut TouchInnerHandle<'_, D>) {
++        handle.cancel(data);
++        handle.unset_grab(self, data);
++    }
++
++    fn shape(&mut self, data: &mut D, handle: &mut TouchInnerHandle<'_, D>, event: &ShapeEvent) {
++        handle.shape(data, event)
++    }
++
++    fn orientation(
++        &mut self,
++        data: &mut D,
++        handle: &mut TouchInnerHandle<'_, D>,
++        event: &OrientationEvent,
++    ) {
++        handle.orientation(data, event)
++    }
++
++    fn start_data(&self) -> &GrabStartData<D> {
++        &self.start_data
++    }
++
++    fn unset(&mut self, _data: &mut D) {}
++}
+-- 
+2.98.0
+
