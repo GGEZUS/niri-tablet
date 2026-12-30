@@ -199,7 +199,7 @@ let
   niri-tablet-repo = pkgs.fetchFromGitHub {
     owner = "GGEZUS";
     repo = "niri-tablet";
-    rev = "v26.12.20";
+    rev = "v26.12.25";
     hash = ""; # Leave empty on first run; Nix will fail and provide the correct hash
   };
 
