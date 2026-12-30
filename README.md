@@ -336,7 +336,6 @@ niri/      maintainer's dev clone for rebasing (not part of the repo)
 
 License: **GPL-3.0-only** (the patches modify niri, also GPL-3.0-only).
 Swipe foundation by Mario St Jr; taps, flicks, fixes, scripts and packaging
-by [GGEZUS](https://github.com/GGEZUS); NixOS instructions by
-[lamarios](https://github.com/lamarios) (PR #1). EasySetup's app icon is
-niri's logo, used under
+by [GGEZUS](https://github.com/GGEZUS). EasySetup's app icon is niri's
+logo, used under
 [CC BY-SA 4.0](https://github.com/niri-wm/niri/wiki/Name-and-Logo).
