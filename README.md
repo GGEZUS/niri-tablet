@@ -9,7 +9,7 @@ the keyboard detached.
 
 [![CI](https://github.com/GGEZUS/niri-tablet/actions/workflows/ci.yml/badge.svg)](https://github.com/GGEZUS/niri-tablet/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
-[![niri base](https://img.shields.io/badge/niri-v26.04%20%2B%2020%20patches-blueviolet)](#status--credits)
+[![niri base](https://img.shields.io/badge/niri-v26.12%20%2B%2020%20patches-blueviolet)](#status--credits)
 [![Last commit](https://img.shields.io/github/last-commit/GGEZUS/niri-tablet)](https://github.com/GGEZUS/niri-tablet/commits/main)
 [![Stars](https://img.shields.io/github/stars/GGEZUS/niri-tablet)](https://github.com/GGEZUS/niri-tablet/stargazers)
 
@@ -186,9 +186,9 @@ Needs `rust`, `cargo`, `clang` and `git` to build. First build takes a while;
 the PKGBUILD shares a cargo target dir (`~/.cache/niri-tablet-target`) so
 rebuilds are incremental.
 
-After a re-login, `niri --version` prints `26.04 (v26.04-modified)`: the
+After a re-login, `niri --version` prints `26.12 (v26.12-modified)`: the
 patchset applies uncommitted on top of the release tag, so git-describe
-reports that rather than the pkgver's `26.04.20…`. The positive check that
+reports that rather than the pkgver's `26.12.20…`. The positive check that
 the patched binary is running: `niri validate` accepts a `gestures {}`
 block; stock niri rejects the unknown node.
 
@@ -199,7 +199,7 @@ let
   niri-tablet-repo = pkgs.fetchFromGitHub {
     owner = "GGEZUS";
     repo = "niri-tablet";
-    rev = "v26.04.20";
+    rev = "v26.12.20";
     hash = ""; # Leave empty on first run; Nix will fail and provide the correct hash
   };
 
@@ -226,7 +226,7 @@ The patchset is plain `git`/`patch` + cargo, nothing Arch-specific in it:
 ```bash
 git clone https://github.com/niri-wm/niri
 cd niri
-git checkout v26.04        # the release named by _tag in pkg/PKGBUILD
+git checkout v26.12        # the release named by _tag in pkg/PKGBUILD
 for p in /path/to/niri-tablet/pkg/*.patch; do patch -Np1 < "$p"; done
 cargo build --release      # binary lands in target/release/niri
 ```
@@ -329,7 +329,7 @@ niri/      maintainer's dev clone for rebasing (not part of the repo)
 
 ## Status & credits
 
-- Patchset: `v26.04 + 20 patches`, unit-tested (full suite runs in CI).
+- Patchset: `v26.12 + 20 patches`, unit-tested (full suite runs in CI).
 - One design note for anyone hacking on the gesture code: never run a niri
   action from inside a smithay touch-grab callback (seat touch mutex
   deadlock); actions are deferred via `Niri::pending_touch_action`.

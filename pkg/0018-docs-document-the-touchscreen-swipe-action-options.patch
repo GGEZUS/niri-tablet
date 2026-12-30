@@ -1,4 +1,4 @@
-From 817e59140ebbad84e873ffbc8c6f6edaf3bae282 Mon Sep 17 00:00:00 2001
+From 72fea81841a3b98620da09175eea517a3df203af Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Tue, 8 Sep 2026 05:51:12 +0100
 Subject: [PATCH 18/20] docs: document the touchscreen-swipe action options
@@ -77,10 +77,10 @@ index 0d298feb..7c6f067c 100644
  ```kdl
  gestures {
 diff --git a/docs/wiki/Gestures.md b/docs/wiki/Gestures.md
-index 4655a856..c3475eab 100644
+index 25f0333b..f14643c2 100644
 --- a/docs/wiki/Gestures.md
 +++ b/docs/wiki/Gestures.md
-@@ -77,6 +77,16 @@ The gesture uses the same continuous carousel animation as the touchpad.
+@@ -89,6 +89,16 @@ The gesture uses the same continuous carousel animation as the touchpad.
  
  Move the view horizontally with three-finger horizontal swipes on the touchscreen.
  
@@ -98,5 +98,5 @@ index 4655a856..c3475eab 100644
  
  <sup>Since: 26.04</sup>
 -- 
-2.55.0
+2.98.0
 

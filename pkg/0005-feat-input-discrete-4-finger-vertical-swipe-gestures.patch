@@ -1,4 +1,4 @@
-From 3ce8f7bb730c1d5cb1f2684fc21acbdb4a599009 Mon Sep 17 00:00:00 2001
+From be0d0f58fb013ac9d6fbabc53e46d0b6bc74ec9b Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Thu, 20 Aug 2026 20:32:20 +0100
 Subject: [PATCH 05/20] feat(input): discrete 4-finger vertical swipe gestures
@@ -19,11 +19,11 @@ count.
 Also: revert the vertical swipe to the original (touchpad-natural)
 direction after trying both on hardware.
 ---
- niri-config/src/gestures.rs      | 18 ++++++++
+ niri-config/src/gestures.rs      | 18 +++++++
  src/input/mod.rs                 | 47 +++++++++++++++----
- src/input/touch_swipe_grab.rs    | 79 +++++++++++++++++++++++---------
+ src/input/touch_swipe_grab.rs    | 80 +++++++++++++++++++++++---------
  src/input/touch_swipe_tracker.rs |  3 ++
- 4 files changed, 118 insertions(+), 29 deletions(-)
+ 4 files changed, 119 insertions(+), 29 deletions(-)
 
 diff --git a/niri-config/src/gestures.rs b/niri-config/src/gestures.rs
 index ea196f91..d226cfcf 100644
@@ -76,10 +76,10 @@ index ea196f91..d226cfcf 100644
  }
  
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index 4eb52b42..914fdffa 100644
+index 2b0992ca..c7022286 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -4302,6 +4302,7 @@ impl State {
+@@ -5219,6 +5219,7 @@ impl State {
                      direction,
                      delta_x,
                      delta_y,
@@ -87,7 +87,7 @@ index 4eb52b42..914fdffa 100644
                      timestamp: ts,
                  } = gesture_ev
                  {
-@@ -4313,18 +4314,51 @@ impl State {
+@@ -5230,18 +5231,51 @@ impl State {
                          if !dominated {
                              if let Some((output, _)) = self.niri.output_under(pos) {
                                  let output = output.clone();
@@ -143,7 +143,7 @@ index 4eb52b42..914fdffa 100644
                                  let grab = TouchSwipeGrab::new(start_data, output.clone(), tracker);
                                  let serial = SERIAL_COUNTER.next_serial();
                                  // Unset any existing implicit grab before setting ours.
-@@ -4344,12 +4378,9 @@ impl State {
+@@ -5261,12 +5295,9 @@ impl State {
                                          self.niri
                                              .layout
                                              .workspace_switch_gesture_begin(&output, false);
@@ -158,10 +158,17 @@ index 4eb52b42..914fdffa 100644
                                  }
                                  self.niri.queue_redraw_all();
 diff --git a/src/input/touch_swipe_grab.rs b/src/input/touch_swipe_grab.rs
-index c7759a97..ec480622 100644
+index e7bb4eec..948544b7 100644
 --- a/src/input/touch_swipe_grab.rs
 +++ b/src/input/touch_swipe_grab.rs
-@@ -10,6 +10,7 @@ use smithay::utils::{Logical, Point, Serial};
+@@ -1,5 +1,6 @@
+ use std::time::Duration;
+ 
++use smithay::backend::input::InputTime;
+ use smithay::input::touch::{
+     DownEvent, GrabStartData as TouchGrabStartData, MotionEvent, OrientationEvent, ShapeEvent,
+     TouchGrab, TouchInnerHandle, UpEvent,
+@@ -10,6 +11,7 @@ use smithay::utils::{Logical, Point};
  
  use crate::input::touch_swipe_tracker::{GestureEvent, SwipeDirection, TouchSwipeGestureTracker};
  use crate::niri::State;
@@ -169,7 +176,7 @@ index c7759a97..ec480622 100644
  
  /// Gesture state for a 3-finger touchscreen swipe outside the overview.
  ///
-@@ -23,6 +24,9 @@ enum GestureState {
+@@ -23,6 +25,9 @@ enum GestureState {
      ViewOffset,
      /// Vertical swipe — drives `workspace_switch_gesture_*`.
      WorkspaceSwitch,
@@ -179,7 +186,7 @@ index c7759a97..ec480622 100644
  }
  
  pub struct TouchSwipeGrab {
-@@ -30,6 +34,8 @@ pub struct TouchSwipeGrab {
+@@ -30,6 +35,8 @@ pub struct TouchSwipeGrab {
      output: Output,
      tracker: TouchSwipeGestureTracker,
      gesture: GestureState,
@@ -188,7 +195,7 @@ index c7759a97..ec480622 100644
  }
  
  impl TouchSwipeGrab {
-@@ -52,6 +58,24 @@ impl TouchSwipeGrab {
+@@ -52,6 +59,24 @@ impl TouchSwipeGrab {
              output,
              tracker,
              gesture,
@@ -213,7 +220,7 @@ index c7759a97..ec480622 100644
          }
      }
  
-@@ -60,25 +84,32 @@ impl TouchSwipeGrab {
+@@ -60,25 +85,32 @@ impl TouchSwipeGrab {
              return false;
          };
  
@@ -252,7 +259,7 @@ index c7759a97..ec480622 100644
                      }
                  }
                  data.niri.queue_redraw_all();
-@@ -89,14 +120,16 @@ impl TouchSwipeGrab {
+@@ -89,14 +121,16 @@ impl TouchSwipeGrab {
                  timestamp,
              } => {
                  let ongoing = match self.gesture {
@@ -275,13 +282,13 @@ index c7759a97..ec480622 100644
                          .is_some(),
                  };
  
-@@ -110,11 +143,16 @@ impl TouchSwipeGrab {
+@@ -110,11 +144,16 @@ impl TouchSwipeGrab {
              GestureEvent::End { .. } => {
                  match self.gesture {
                      GestureState::Recognizing => {}
 +                    GestureState::Discrete => {
 +                        if let Some(action) = self.pending_action.take() {
-+                            data.do_action(action, false);
++                            data.do_action(action, false, InputTime::now());
 +                        }
 +                    }
                      GestureState::ViewOffset => {
@@ -294,7 +301,7 @@ index c7759a97..ec480622 100644
                      }
                  }
                  data.niri.queue_redraw_all();
-@@ -125,12 +163,12 @@ impl TouchSwipeGrab {
+@@ -125,12 +164,12 @@ impl TouchSwipeGrab {
              }
              GestureEvent::Cancel => {
                  match self.gesture {
@@ -310,7 +317,7 @@ index c7759a97..ec480622 100644
                      }
                  }
                  data.niri.queue_redraw_all();
-@@ -142,14 +180,13 @@ impl TouchSwipeGrab {
+@@ -142,14 +181,13 @@ impl TouchSwipeGrab {
      }
  
      fn on_ungrab(&mut self, data: &mut State) {
@@ -350,5 +357,5 @@ index abcf70cd..c18a2821 100644
          })
      }
 -- 
-2.55.0
+2.98.0
 

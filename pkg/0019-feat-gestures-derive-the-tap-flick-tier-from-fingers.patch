@@ -1,4 +1,4 @@
-From 3c4551bf9d3f42413a2b91d72bb98044b9b43a36 Mon Sep 17 00:00:00 2001
+From 12472027f1c93a2d817767b9c63c6e2bc8a90412 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Tue, 22 Sep 2026 19:40:10 +0100
 Subject: [PATCH 19/20] feat(gestures): derive the tap/flick tier from fingers
@@ -255,10 +255,10 @@ index 42c3605e..91f92cd2 100644
          if let Some(hold) = &part.hold {
              self.hold.merge_with(hold);
 diff --git a/niri-config/src/lib.rs b/niri-config/src/lib.rs
-index 35b8f85f..2f1e3c02 100644
+index 60e619fe..4b486914 100644
 --- a/niri-config/src/lib.rs
 +++ b/niri-config/src/lib.rs
-@@ -745,6 +745,57 @@ mod tests {
+@@ -1235,6 +1235,57 @@ mod tests {
          );
      }
  
@@ -316,7 +316,7 @@ index 35b8f85f..2f1e3c02 100644
      #[test]
      fn parse() {
          let parsed = do_parse(
-@@ -1769,9 +1820,9 @@ mod tests {
+@@ -2296,9 +2347,9 @@ mod tests {
                      tap: Some(
                          MaximizeColumn,
                      ),
@@ -330,10 +330,10 @@ index 35b8f85f..2f1e3c02 100644
                          left: None,
                          right: None,
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index e4c00ad7..467b94f2 100644
+index c4d452dd..b3a920b0 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -4399,10 +4399,12 @@ impl State {
+@@ -5315,10 +5315,12 @@ impl State {
                  || self.niri.window_mru_ui.is_open()
                  || self.niri.layout.is_overview_open();
              if !touchscreen_swipe.off && !dominated {
@@ -349,7 +349,7 @@ index e4c00ad7..467b94f2 100644
                          .clone()
                          .or(touchscreen_swipe.tap.clone())
                  } else {
-@@ -4532,9 +4534,12 @@ impl State {
+@@ -5448,9 +5450,12 @@ impl State {
                                      .touchscreen_swipe
                                      .clone();
  
@@ -364,7 +364,7 @@ index e4c00ad7..467b94f2 100644
                                  let discrete_action = if is_hold {
                                      let hold = &touchscreen_swipe.hold;
                                      match direction {
-@@ -4553,12 +4558,13 @@ impl State {
+@@ -5469,12 +5474,13 @@ impl State {
                                              }
                                          }
                                      }
@@ -381,7 +381,7 @@ index e4c00ad7..467b94f2 100644
                                      }
                                  } else {
                                      None
-@@ -4571,7 +4577,6 @@ impl State {
+@@ -5487,7 +5493,6 @@ impl State {
                                      );
                                  }
  
@@ -390,5 +390,5 @@ index e4c00ad7..467b94f2 100644
                                      self.niri.config.borrow().gestures.debug_log;
                                  let tracker = std::mem::replace(
 -- 
-2.55.0
+2.98.0
 

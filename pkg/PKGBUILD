@@ -8,8 +8,8 @@
 # NB: makepkg's exported flags are deliberately unset in build() — with
 # rustc's default lld they break linking of the libspa static C shim.
 pkgname=niri-tablet
-pkgver=26.04.20.gef77de00
-pkgrel=3
+pkgver=26.12.20.g80526ade
+pkgrel=1
 pkgdesc='A scrollable-tiling Wayland compositor, with touchscreen gestures'
 url='https://github.com/GGEZUS/niri-tablet'
 arch=('x86_64' 'aarch64')
@@ -21,7 +21,7 @@ depends=('cairo' 'glib2' 'glibc' 'libdisplay-info' 'libgcc' 'libinput' 'libpipew
 makedepends=('cargo' 'rust' 'clang' 'git')
 provides=('niri')
 conflicts=('niri')
-_tag=v26.04  # upstream release the patchset is rebased onto
+_tag=v26.12  # upstream release the patchset is rebased onto
 source=(
     "git+https://github.com/niri-wm/niri#tag=${_tag}"
     '0001-feat-input-add-touchscreen-3-finger-swipe-gestures.patch'
@@ -47,26 +47,26 @@ source=(
 )
 sha256sums=(
     'SKIP'
-    'e0a109606b17967f49c4568f9becdc719c98eec2bada0ce4644803fd44f57930'
-    '6c7d0529a6fa0ad4aa366166d3696977c13abe7366b9183b9d6a792e11d1c584'
-    '266282997148b480d3fe6e0f684c0b1737377c9a84283148b766c240913c4337'
-    '3d00a1bb2d341ff331ce39e771bae44aa0c4814e681251254fda779ffc9c06c5'
-    'bd36b499606c91f01c5ffd90260311a14d3036d53afbe1c3b6ae33a12fde3e01'
-    'b0bdaddd80ea8b9a907d359f7437027067f8249d5cd9330030a0095a40556ef3'
-    '213662c339db16a3b0b96bcb128208d9c65874a8e03e20a804980b389121bc92'
-    '81021e3f42794ae25a9a0fb901f77269786935eadbf27dd56f9e1242c90553e2'
-    '2c9f1800c6ee3ea33cab29bfd46000bcf2c4f74187159841005e139718ec891f'
-    'e9ff2b560d19fab5c1186fd045bd59f988e377fbf00205f67fc7497639cd0889'
-    '59fb1b5b1ac7c849f3f49dfa48090bc57105c0572d695b3c78e7ac8fd4d9cd47'
-    '894e67039b1cc379eab94f1d4caefc990a31805fa0643b8dbe9e03abc9275635'
-    'ba952e3768914c519fcfaffe7ab2f4d92debe44bc6ab858212617bee60bd423b'
-    '70d70499b8dc04118c0638576f6cf7eb0171acb29c73ce3c9a4f0b4f33225f70'
-    'c128588cb43f2d9a2e5d96778e9abc092341bc30f2d0f76f59c0073e613ccb8c'
-    'df71a7e5c10da1c2191f28e5f6558043529a911656d2824b6c97877f3241d4b3'
-    '676c6f7847612d0b3d304fe9bc81bfe21c914896cc6fad24a5e1af84f4ce5d1a'
-    'ac92687df3e3e8bc4b86451159f40b11b967febbcbc842706a65f1728440d3fc'
-    '31db31426ba08566862a3900f0c62a258cb51a7fc169c6e4e456690d2117f43a'
-    '22d206b430c33fadedd63583e624bc712e2a0d1daa867894e2516e8ae4e3912b'
+    '19c0fe89759faac5e27edf533edb0f666bab408b5938c725b666bf10e5339d28'
+    '9dfe0e5fdc5c1caa9382ce6c2c278c610e38b49ecc72ab6402bedffe0c7de7c6'
+    '153f65917c976fe4434b0112e3e2f92410803156d91307d42e65ff0842afb7d0'
+    'cdcfa6fba5af84128a0173985e615c39fe2aca2767c6c55f82f31240e2cf1002'
+    '1e5823d02d1e65e8685d576a9c583a6dcfdd20c60a456820da0ea6eb0892183e'
+    '85b30e15d42e7d4c6aded502950a638955c1277d5232e503b3c04d4d10357bf1'
+    'b18a66c0cababd4e4061638ddfe7c6f882641eb95f412098059bc713fedbc543'
+    '8e98cdf9c63c131f616249c1aeebe88e7b8aae974f6d6e018cd2f5015d571244'
+    '284b68c81c5c24ef0e71c39a29d49d7eac78fcbfc6ddf9ba07acfe104912e229'
+    '58bb8414591ff74fa59805d9a27dce090fe2237ee88ba61f4cebdbf3266399d6'
+    '27349fb4388e8e86a089fcad5a937aed3adafda2014711c8717317efdc50df3c'
+    'fbb47455ba7d3f653f0f350c4ada6cb23f73b7cf3d6417bfc752dd30dcd4e7a2'
+    '2b8137a1ca9328b2de5d9f644f8b1f8a60f8081cb1bd38e39f7233a9d9a9ce18'
+    '927a5fb34679ac0f0ddb79f88ab761860d61160af35e7e86e6e177b27e27068a'
+    'b1f8b151aecb02468b5f6ed9131d3e14f77b4bd90ecead50a1e93956c8e5fb28'
+    'bce0eb750299f1b178704fa26048ad4d1ce061fa06f142b3e2b6a2cba5904a7a'
+    '9312bae63ceb57e218eadbfc0eb0f30d57fe6c19d038c3b0c20b794e551b6181'
+    'a278cc16710cca682e2324ba05363b8d4b1540423c84d96d99f730b67442c94d'
+    'b14f0c6527e383ed373d2d151b0a9d9f111da28454572b4c1e369819cb0dcba9'
+    'b8da4546993b443795d5269f9550c94a504c564f0fe649b5c8d308155ac71feb'
 )
 # Keep debug symbols on purpose: a compositor panic takes the whole session
 # down, and the journal backtrace is only readable with them (~128 MB binary
@@ -110,6 +110,9 @@ package() {
     install -Dm644 resources/niri.service resources/niri-shutdown.target \
         -t "$pkgdir/usr/lib/systemd/user/"
     install -Dm644 resources/niri.desktop -t "$pkgdir/usr/share/wayland-sessions/"
+    install -Dm644 resources/rs.bxt.niri.desktop -t "$pkgdir/usr/share/applications/"
+    install -Dm644 resources/niri.png -t "$pkgdir/usr/share/icons/hicolor/256x256/apps/"
+    install -Dm644 resources/niri.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps/"
     install -Dm644 resources/niri-portals.conf \
         -t "$pkgdir/usr/share/xdg-desktop-portal/"
     install -Dm644 resources/default-config.kdl README.md \

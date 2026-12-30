@@ -1,4 +1,4 @@
-From 3244c12ac85f8a4b34a7136076ca3aee2d30ce6a Mon Sep 17 00:00:00 2001
+From 489c2f5fb25c62b9ab7bad1893b474fee4ad6c87 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Mon, 7 Sep 2026 20:20:11 +0100
 Subject: [PATCH 13/20] feat(input): gesture debug logging behind gestures
@@ -107,10 +107,10 @@ index 0646b928..1fc31725 100644
  }
  
 diff --git a/niri-config/src/lib.rs b/niri-config/src/lib.rs
-index 3dd4b656..fb895a72 100644
+index e93cd980..a3d06acf 100644
 --- a/niri-config/src/lib.rs
 +++ b/niri-config/src/lib.rs
-@@ -648,6 +648,22 @@ mod tests {
+@@ -646,6 +646,22 @@ mod tests {
          assert_eq!(config.input.keyboard.repeat_rate, 25);
      }
  
@@ -133,7 +133,7 @@ index 3dd4b656..fb895a72 100644
      #[track_caller]
      fn do_parse(text: &str) -> Config {
          Config::parse_mem(text)
-@@ -870,6 +886,7 @@ mod tests {
+@@ -1363,6 +1379,7 @@ mod tests {
                      max-speed 50
                  }
                  show-touch-points "gestures"
@@ -141,7 +141,7 @@ index 3dd4b656..fb895a72 100644
              }
  
              environment {
-@@ -1682,6 +1699,7 @@ mod tests {
+@@ -2209,6 +2226,7 @@ mod tests {
                      spawn: [],
                  },
                  show_touch_points: Gestures,
@@ -150,10 +150,10 @@ index 3dd4b656..fb895a72 100644
              overview: Overview {
                  zoom: 0.5,
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index f26ba92f..ea42dfbd 100644
+index 3a948039..996cdcf9 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -4108,6 +4108,14 @@ impl State {
+@@ -5025,6 +5025,14 @@ impl State {
          self.compute_absolute_location(evt, self.niri.output_for_touch())
      }
  
@@ -168,16 +168,16 @@ index f26ba92f..ea42dfbd 100644
      fn on_touch_down<I: InputBackend>(&mut self, evt: I::TouchDownEvent) {
          let Some(handle) = self.niri.seat.get_touch() else {
              return;
-@@ -4117,6 +4125,8 @@ impl State {
-         };
-         let slot = evt.slot();
+@@ -5036,6 +5044,8 @@ impl State {
+ 
+         self.niri.cancel_interrupted_release_binds();
  
 +        self.sync_touch_debug_log();
 +
          // Touch point visualization (pure observer; never consumes events).
          if self.niri.config.borrow().gestures.show_touch_points != ShowTouchPoints::Off {
              let min_fingers =
-@@ -4164,6 +4174,11 @@ impl State {
+@@ -5083,6 +5093,11 @@ impl State {
                  || self.niri.touch_swipe_tracker.is_active())
          {
              debug!("touch: multi-finger gesture owns the touch stream");
@@ -189,7 +189,7 @@ index f26ba92f..ea42dfbd 100644
              // Drop the implicit grab if any: the synthetic lifts below end
              // the touches the client already saw, and suspension takes over
              // delivery from here.
-@@ -4211,6 +4226,15 @@ impl State {
+@@ -5130,6 +5145,15 @@ impl State {
              if let Some((output, _)) = self.niri.output_under(pos) {
                  let geom = self.niri.global_space.output_geometry(&output).unwrap();
                  let bottom_edge_y = f64::from(geom.loc.y) + f64::from(geom.size.h);
@@ -205,7 +205,7 @@ index f26ba92f..ea42dfbd 100644
                  self.niri
                      .touch_edge_swipe_tracker
                      .touch_down(slot, pos, bottom_edge_y);
-@@ -4345,6 +4369,8 @@ impl State {
+@@ -5261,6 +5285,8 @@ impl State {
          };
          let slot = evt.slot();
  
@@ -214,7 +214,7 @@ index f26ba92f..ea42dfbd 100644
          // Touch point visualization: the dot remembers its position, so the
          // (positionless) up event just starts its fade-out.
          if self.niri.config.borrow().gestures.show_touch_points != ShowTouchPoints::Off
-@@ -4380,6 +4406,12 @@ impl State {
+@@ -5296,6 +5322,12 @@ impl State {
                  } else {
                      touchscreen_swipe.tap.clone()
                  };
@@ -225,9 +225,9 @@ index f26ba92f..ea42dfbd 100644
 +                    );
 +                }
                  if let Some(action) = action {
-                     self.do_action(action, false);
+                     self.do_action(action, false, evt.time());
                  }
-@@ -4419,6 +4451,12 @@ impl State {
+@@ -5335,6 +5367,12 @@ impl State {
          // Run a deferred discrete-gesture action now that all grab callbacks
          // (and the seat's touch lock) have returned.
          if let Some(action) = self.niri.pending_touch_action.take() {
@@ -237,10 +237,10 @@ index f26ba92f..ea42dfbd 100644
 +                    action
 +                );
 +            }
-             self.do_action(action, false);
+             self.do_action(action, false, evt.time());
          }
      }
-@@ -4431,6 +4469,8 @@ impl State {
+@@ -5347,6 +5385,8 @@ impl State {
          };
          let slot = evt.slot();
  
@@ -249,7 +249,7 @@ index f26ba92f..ea42dfbd 100644
          // Touch point visualization (pure observer; never consumes events).
          if self.niri.config.borrow().gestures.show_touch_points != ShowTouchPoints::Off
              && !self.niri.touch_points.is_empty()
-@@ -4522,10 +4562,21 @@ impl State {
+@@ -5438,10 +5478,21 @@ impl State {
                                      None
                                  };
  
@@ -272,7 +272,7 @@ index f26ba92f..ea42dfbd 100644
                                  );
                                  let start_data = TouchGrabStartData {
                                      focus: None,
-@@ -4604,6 +4655,12 @@ impl State {
+@@ -5520,6 +5571,12 @@ impl State {
                  // do_action() cancels active touches, releasing any grabs;
                  // run it before installing the swallow grab below.
                  if !spawn_cmd.is_empty() {
@@ -282,7 +282,7 @@ index f26ba92f..ea42dfbd 100644
 +                            spawn_cmd
 +                        );
 +                    }
-                     self.do_action(Action::Spawn(spawn_cmd), false);
+                     self.do_action(Action::Spawn(spawn_cmd), false, evt.time());
                  }
  
 diff --git a/src/input/touch_swipe_tracker.rs b/src/input/touch_swipe_tracker.rs
@@ -695,10 +695,10 @@ index 9d8d6760..f1fe6bcf 100644
          tracker.touch_down(slot(1), pt(200.0, 100.0), ts(0));
          tracker.touch_down(slot(2), pt(300.0, 100.0), ts(0));
 diff --git a/src/niri.rs b/src/niri.rs
-index 1db3283c..6dc14a58 100644
+index 72f5af0c..3982a8ad 100644
 --- a/src/niri.rs
 +++ b/src/niri.rs
-@@ -2596,6 +2596,7 @@ impl Niri {
+@@ -3154,6 +3154,7 @@ impl Niri {
              gesture_swipe_3f_cumulative: None,
              touch_swipe_tracker: crate::input::touch_swipe_tracker::TouchSwipeGestureTracker::new(
                  3,
@@ -707,5 +707,5 @@ index 1db3283c..6dc14a58 100644
              touch_edge_swipe_tracker: crate::input::touch_edge_swipe::EdgeSwipeTracker::default(),
              pending_touch_action: None,
 -- 
-2.55.0
+2.98.0
 

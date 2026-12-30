@@ -1,4 +1,4 @@
-From db7b5ed7431a78284ece4aba879849dcdd62d025 Mon Sep 17 00:00:00 2001
+From e607d029608d7a8553d9a407aac9ca8dd587edb0 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Mon, 24 Aug 2026 21:13:44 +0100
 Subject: [PATCH 11/20] fix(input): latch gesture ownership through smithay's
@@ -45,20 +45,20 @@ The fix, in three parts:
  1 file changed, 49 insertions(+), 3 deletions(-)
 
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index a5822a0a..3055fb24 100644
+index 9873849e..733c2f9d 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -29,7 +29,8 @@ use smithay::input::pointer::{
-     GrabStartData as PointerGrabStartData, MotionEvent, PointerGrab, RelativeMotionEvent,
- };
+@@ -34,7 +34,8 @@ use smithay::input::pointer::{
+ use smithay::input::tablet::tool::GrabStartData as TabletToolGrabStartData;
+ use smithay::input::tablet::{TabletDescriptor, TabletSeatHandler, TabletSeatTrait};
  use smithay::input::touch::{
 -    DownEvent, GrabStartData as TouchGrabStartData, MotionEvent as TouchMotionEvent, UpEvent,
 +    DownEvent, GrabStartData as TouchGrabStartData, MotionEvent as TouchMotionEvent, TouchDownGrab,
 +    UpEvent,
  };
- use smithay::input::SeatHandler;
+ use smithay::input::{tablet, SeatHandler};
  use smithay::output::Output;
-@@ -4098,13 +4099,31 @@ impl State {
+@@ -5017,13 +5018,31 @@ impl State {
          // drag-selecting under a hold-swipe.
          let gestures_enabled =
              !self.niri.config.borrow().gestures.touchscreen_swipe.off;
@@ -91,7 +91,7 @@ index a5822a0a..3055fb24 100644
              self.niri.touch_input_suspended = true;
              // End the touches the client already sees (the first fingers
              // that landed) with synthetic lift events — a clean, universal
-@@ -4548,7 +4567,9 @@ impl State {
+@@ -5464,7 +5483,9 @@ impl State {
                  // don't receive a stray drag. End the touch the client has
                  // already seen with a synthetic lift first — the grab will
                  // swallow the real one (TouchHandle::cancel is unreliable,
@@ -102,15 +102,15 @@ index a5822a0a..3055fb24 100644
                  let up_serial = SERIAL_COUNTER.next_serial();
                  handle.up(
                      self,
-@@ -4558,6 +4579,7 @@ impl State {
-                         time: evt.time_msec(),
+@@ -5474,6 +5495,7 @@ impl State {
+                         time: evt.time(),
                      },
                  );
 +                handle.frame(self);
  
                  let start_data = TouchGrabStartData {
                      focus: None,
-@@ -4628,6 +4650,30 @@ impl State {
+@@ -5538,6 +5560,30 @@ impl State {
          let Some(handle) = self.niri.seat.get_touch() else {
              return;
          };
@@ -123,7 +123,7 @@ index a5822a0a..3055fb24 100644
 +        // lifts instead. (While one of our grabs is active nothing is
 +        // client-visible; the handle.cancel() below releases the grab.)
 +        if !handle.is_grabbed() {
-+            let time = get_monotonic_time().as_millis() as u32;
++            let time = InputTime::now();
 +            for slot in self.niri.touch_swipe_tracker.slots().collect::<Vec<_>>() {
 +                let serial = SERIAL_COUNTER.next_serial();
 +                handle.up(
@@ -142,5 +142,5 @@ index a5822a0a..3055fb24 100644
          self.niri.touch_swipe_tracker.reset();
          self.niri.touch_input_suspended = false;
 -- 
-2.55.0
+2.98.0
 

@@ -1,4 +1,4 @@
-From ee62a17f39abe0ef1760c8fecf7233873267ec5c Mon Sep 17 00:00:00 2001
+From c476a027b9b7fb3403c117d6f7786b1e1ff041e3 Mon Sep 17 00:00:00 2001
 From: Mario St Jr <mariostjr@noctalia.dev>
 Date: Sun, 29 Mar 2026 12:17:38 -0300
 Subject: [PATCH 03/20] docs: document touchscreen swipe gestures
@@ -7,8 +7,8 @@ Add touchscreen section to the Gestures wiki page and document the
 touchscreen-swipe configuration options.
 ---
  docs/wiki/Configuration:-Gestures.md | 27 +++++++++++++++++++++++++++
- docs/wiki/Gestures.md                | 11 +++++++++++
- 2 files changed, 38 insertions(+)
+ docs/wiki/Gestures.md                |  9 +++++++++
+ 2 files changed, 36 insertions(+)
 
 diff --git a/docs/wiki/Configuration:-Gestures.md b/docs/wiki/Configuration:-Gestures.md
 index 24e2b2ae..b42992b6 100644
@@ -53,15 +53,13 @@ index 24e2b2ae..b42992b6 100644
 +}
 +```
 diff --git a/docs/wiki/Gestures.md b/docs/wiki/Gestures.md
-index 5c94d71f..204438e3 100644
+index 351f0ff5..c9dfb206 100644
 --- a/docs/wiki/Gestures.md
 +++ b/docs/wiki/Gestures.md
-@@ -66,6 +66,17 @@ Move the view horizontally with three-finger horizontal swipes.
+@@ -80,6 +80,15 @@ You can customize the look of the window insertion preview in the [`insert-hint`
  
- Open and close the overview with a four-finger vertical swipe.
+ <sup>Since: 25.11</sup> Tap with a second finger while moving to toggle between floating and tiling layout to put the window into.
  
-+### Touchscreen
-+
 +#### Workspace Switch
 +
 +Switch workspaces with three-finger vertical swipes on the touchscreen.
@@ -71,9 +69,9 @@ index 5c94d71f..204438e3 100644
 +
 +Move the view horizontally with three-finger horizontal swipes on the touchscreen.
 +
- ### All Pointing Devices
+ ### Tablet
  
- #### Drag-and-Drop Edge View Scroll
+ #### Interactive Move
 -- 
-2.55.0
+2.98.0
 

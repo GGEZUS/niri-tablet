@@ -1,4 +1,4 @@
-From efd22ef13b254608f42a9b7acf665e3de6d223af Mon Sep 17 00:00:00 2001
+From 7dbe906e8c2ac21dc352a0238f629eab6f05bf80 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Sat, 22 Aug 2026 21:06:55 +0100
 Subject: [PATCH 09/20] =?UTF-8?q?feat(input):=20hold-swipe=20touchscreen?=
@@ -140,10 +140,10 @@ index 48a8fec6..0646b928 100644
  }
  
 diff --git a/niri-config/src/lib.rs b/niri-config/src/lib.rs
-index a189a0dd..3dd4b656 100644
+index 72ecba99..e93cd980 100644
 --- a/niri-config/src/lib.rs
 +++ b/niri-config/src/lib.rs
-@@ -1671,6 +1671,12 @@ mod tests {
+@@ -2198,6 +2198,12 @@ mod tests {
                      tap_4: None,
                      swipe_4_down: None,
                      swipe_4_up: None,
@@ -157,10 +157,10 @@ index a189a0dd..3dd4b656 100644
                  touchscreen_edge_swipe: TouchscreenEdgeSwipe {
                      spawn: [],
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index 4310914c..c4b370c4 100644
+index 0235d76c..1d7ab12e 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -4338,12 +4338,24 @@ impl State {
+@@ -5254,12 +5254,24 @@ impl State {
                  .touch_swipe_tracker
                  .touch_motion(slot, pos, timestamp)
              {
@@ -185,7 +185,7 @@ index 4310914c..c4b370c4 100644
                  } = gesture_ev
                  {
                      let ts_swipe_off = self.niri.config.borrow().gestures.touchscreen_swipe.off;
-@@ -4362,10 +4374,28 @@ impl State {
+@@ -5278,10 +5290,28 @@ impl State {
                                      .touchscreen_swipe
                                      .clone();
  
@@ -219,7 +219,7 @@ index 4310914c..c4b370c4 100644
                                      if delta_y > 0.0 {
                                          touchscreen_swipe.swipe_4_down.clone()
 diff --git a/src/input/touch_swipe_grab.rs b/src/input/touch_swipe_grab.rs
-index 3e8704a6..a099033c 100644
+index 8ca8b406..bd0d8351 100644
 --- a/src/input/touch_swipe_grab.rs
 +++ b/src/input/touch_swipe_grab.rs
 @@ -85,12 +85,21 @@ impl TouchSwipeGrab {
@@ -465,5 +465,5 @@ index d540ae59..ff5c63c0 100644
      fn updates_emit_centroid_delta() {
          let mut tracker = TouchSwipeGestureTracker::new(DEFAULT_MIN_FINGERS);
 -- 
-2.55.0
+2.98.0
 

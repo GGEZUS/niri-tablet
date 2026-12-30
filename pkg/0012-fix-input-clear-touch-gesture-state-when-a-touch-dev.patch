@@ -1,4 +1,4 @@
-From 2e96de3093ee6d33b8fa3118cc8d986ca70829c0 Mon Sep 17 00:00:00 2001
+From 303800be6f65023ff2abde907aa7268b365df740 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Sun, 6 Sep 2026 18:53:35 +0100
 Subject: [PATCH 12/20] fix(input): clear touch gesture state when a touch
@@ -38,10 +38,10 @@ apps stopped responding to touchpad clicks until restarted.
  1 file changed, 46 insertions(+), 2 deletions(-)
 
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index 3055fb24..f26ba92f 100644
+index 733c2f9d..3a948039 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -273,8 +273,52 @@ impl State {
+@@ -343,8 +343,52 @@ impl State {
                  tablet_seat.clear_tools();
              }
          }
@@ -64,7 +64,7 @@ index 3055fb24..f26ba92f 100644
 +                // handle.cancel() below releases the grab instead (same
 +                // reasoning as on_touch_cancel).
 +                if !handle.is_grabbed() {
-+                    let time = get_monotonic_time().as_millis() as u32;
++                    let time = InputTime::now();
 +                    for slot in self.niri.touch_swipe_tracker.slots().collect::<Vec<_>>() {
 +                        let serial = SERIAL_COUNTER.next_serial();
 +                        handle.up(
@@ -97,5 +97,5 @@ index 3055fb24..f26ba92f 100644
      }
  
 -- 
-2.55.0
+2.98.0
 

@@ -1,4 +1,4 @@
-From 2843d174bea29fc799180658d8e6eb30fa73485e Mon Sep 17 00:00:00 2001
+From 2f2a6843fedadfec91343517fab0ae86fee8fe47 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Mon, 7 Sep 2026 23:17:41 +0100
 Subject: [PATCH 15/20] docs: document touchscreen edge and corner swipe
@@ -101,10 +101,10 @@ index 2d10729e..0d298feb 100644
  The lines are prefixed `gesture-debug:` and written at info level, so they show up wherever niri's stderr goes (the journal for systemd sessions) without touching `RUST_LOG`. Off by default; the option can be toggled live, it takes effect on the next touch event.
  
 diff --git a/docs/wiki/Gestures.md b/docs/wiki/Gestures.md
-index 204438e3..4655a856 100644
+index c9dfb206..25f0333b 100644
 --- a/docs/wiki/Gestures.md
 +++ b/docs/wiki/Gestures.md
-@@ -77,6 +77,27 @@ The gesture uses the same continuous carousel animation as the touchpad.
+@@ -89,6 +89,27 @@ The gesture uses the same continuous carousel animation as the touchpad.
  
  Move the view horizontally with three-finger horizontal swipes on the touchscreen.
  
@@ -129,9 +129,9 @@ index 204438e3..4655a856 100644
 +
 +See [`touchscreen-corner-swipe`](./Configuration:-Gestures.md#touchscreen-corner-swipe).
 +
- ### All Pointing Devices
+ ### Tablet
  
- #### Drag-and-Drop Edge View Scroll
+ #### Interactive Move
 -- 
-2.55.0
+2.98.0
 

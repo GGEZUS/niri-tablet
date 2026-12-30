@@ -1,4 +1,4 @@
-From ef77de001a487749159fcc040dbdcf7b88039158 Mon Sep 17 00:00:00 2001
+From 80526adeddf102480612d26a8cac8008b54e7793 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Wed, 23 Sep 2026 01:58:18 +0100
 Subject: [PATCH 20/20] feat(gestures): swipe-more-left/right for extra-finger
@@ -92,10 +92,10 @@ index 91f92cd2..fc285f72 100644
              self.hold.merge_with(hold);
          }
 diff --git a/niri-config/src/lib.rs b/niri-config/src/lib.rs
-index 2f1e3c02..17faf06d 100644
+index 4b486914..74805173 100644
 --- a/niri-config/src/lib.rs
 +++ b/niri-config/src/lib.rs
-@@ -762,6 +762,8 @@ mod tests {
+@@ -1252,6 +1252,8 @@ mod tests {
                      tap { focus-column-left; }
                      tap-more { toggle-overview; }
                      swipe-more-down { close-window; }
@@ -104,7 +104,7 @@ index 2f1e3c02..17faf06d 100644
                  }
              }
              "#,
-@@ -772,6 +774,8 @@ mod tests {
+@@ -1262,6 +1264,8 @@ mod tests {
          assert_eq!(swipe.tap_more, Some(Action::ToggleOverview));
          assert_eq!(swipe.swipe_more_down, Some(Action::CloseWindow));
          assert_eq!(swipe.swipe_more_up, None);
@@ -113,7 +113,7 @@ index 2f1e3c02..17faf06d 100644
  
          // Anything outside 3..=4 is a hard parse error.
          for text in [
-@@ -1823,6 +1827,8 @@ mod tests {
+@@ -2350,6 +2354,8 @@ mod tests {
                      tap_more: None,
                      swipe_more_down: None,
                      swipe_more_up: None,
@@ -123,10 +123,10 @@ index 2f1e3c02..17faf06d 100644
                          left: None,
                          right: None,
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index 467b94f2..599ed70c 100644
+index b3a920b0..bf630227 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -4537,9 +4537,9 @@ impl State {
+@@ -5453,9 +5453,9 @@ impl State {
                                  let fingers_cfg = usize::from(touchscreen_swipe.fingers);
  
                                  // Discrete actions: a held swipe resolves to its
@@ -139,7 +139,7 @@ index 467b94f2..599ed70c 100644
                                  let discrete_action = if is_hold {
                                      let hold = &touchscreen_swipe.hold;
                                      match direction {
-@@ -4558,13 +4558,22 @@ impl State {
+@@ -5474,13 +5474,22 @@ impl State {
                                              }
                                          }
                                      }
@@ -170,5 +170,5 @@ index 467b94f2..599ed70c 100644
                                  } else {
                                      None
 -- 
-2.55.0
+2.98.0
 

@@ -1,4 +1,4 @@
-From 39d05f3d2fd8951e4ac792b1098d7b639aebb858 Mon Sep 17 00:00:00 2001
+From f9cdba56597ea11599484d8be80e6291c22820af Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Tue, 8 Sep 2026 05:51:07 +0100
 Subject: [PATCH 17/20] feat(input): horizontal swipe column-resize mode
@@ -94,7 +94,7 @@ index 14e01b59..42c3605e 100644
              self.tap = Some(tap.action.clone());
          }
 diff --git a/niri-config/src/lib.rs b/niri-config/src/lib.rs
-index 0a87ebb0..35b8f85f 100644
+index 4f9deea5..60e619fe 100644
 --- a/niri-config/src/lib.rs
 +++ b/niri-config/src/lib.rs
 @@ -49,7 +49,7 @@ pub use crate::appearance::*;
@@ -106,8 +106,8 @@ index 0a87ebb0..35b8f85f 100644
  pub use crate::input::{Input, ModKey, ScrollMethod, TrackLayout, WarpMouseToFocusMode, Xkb};
  pub use crate::layer_rule::LayerRule;
  pub use crate::layout::*;
-@@ -719,6 +719,32 @@ mod tests {
-             .unwrap()
+@@ -1209,6 +1209,32 @@ mod tests {
+         );
      }
  
 +    #[test]
@@ -139,7 +139,7 @@ index 0a87ebb0..35b8f85f 100644
      #[test]
      fn parse() {
          let parsed = do_parse(
-@@ -933,6 +959,9 @@ mod tests {
+@@ -1426,6 +1452,9 @@ mod tests {
                      trigger-width 10
                      max-speed 50
                  }
@@ -149,7 +149,7 @@ index 0a87ebb0..35b8f85f 100644
                  touchscreen-edge-swipe {
                      bottom { toggle-overview; }
                  }
-@@ -1736,6 +1765,7 @@ mod tests {
+@@ -2263,6 +2292,7 @@ mod tests {
                  touchscreen_swipe: TouchscreenSwipe {
                      off: false,
                      fingers: 3,
@@ -158,10 +158,10 @@ index 0a87ebb0..35b8f85f 100644
                          MaximizeColumn,
                      ),
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index 66c0ecba..e4c00ad7 100644
+index 05d91082..c4d452dd 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -4603,7 +4603,58 @@ impl State {
+@@ -5519,7 +5519,58 @@ impl State {
                                      return;
                                  }
  
@@ -222,7 +222,7 @@ index 66c0ecba..e4c00ad7 100644
                                  // Unset any existing implicit grab before setting ours.
                                  handle.unset_grab(self);
 diff --git a/src/input/touch_swipe_grab.rs b/src/input/touch_swipe_grab.rs
-index fc7022ac..b63cc363 100644
+index b665f15c..a50f2fd5 100644
 --- a/src/input/touch_swipe_grab.rs
 +++ b/src/input/touch_swipe_grab.rs
 @@ -1,15 +1,17 @@
@@ -235,8 +235,8 @@ index fc7022ac..b63cc363 100644
  };
  use smithay::input::SeatHandler;
  use smithay::output::Output;
--use smithay::utils::{Logical, Point, Serial};
-+use smithay::utils::{IsAlive, Logical, Point, Serial};
+-use smithay::utils::{Logical, Point};
++use smithay::utils::{IsAlive, Logical, Point};
  
  use crate::input::touch_swipe_tracker::{GestureEvent, SwipeDirection, TouchSwipeGestureTracker};
  use crate::niri::State;
@@ -439,5 +439,5 @@ index fc7022ac..b63cc363 100644
          data.niri.queue_redraw_all();
      }
 -- 
-2.55.0
+2.98.0
 

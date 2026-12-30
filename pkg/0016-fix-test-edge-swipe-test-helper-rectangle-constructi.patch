@@ -1,4 +1,4 @@
-From 543d083c515a4f5fc8a2dbd44c75f5978be488b5 Mon Sep 17 00:00:00 2001
+From ebd20118eda8cae1b23b7c6117c42b6545b005a8 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Tue, 8 Sep 2026 05:39:29 +0100
 Subject: [PATCH 16/20] fix(test): edge-swipe test helper rectangle
@@ -13,10 +13,10 @@ so this only bit cargo test.
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/src/input/touch_edge_swipe.rs b/src/input/touch_edge_swipe.rs
-index 394eae3b..a69ead2c 100644
+index dd25ee2e..9ca1cf92 100644
 --- a/src/input/touch_edge_swipe.rs
 +++ b/src/input/touch_edge_swipe.rs
-@@ -262,6 +262,7 @@ impl TouchGrab<State> for EdgeSwipeGrab {
+@@ -255,6 +255,7 @@ impl TouchGrab<State> for EdgeSwipeGrab {
  #[cfg(test)]
  mod tests {
      use super::*;
@@ -24,7 +24,7 @@ index 394eae3b..a69ead2c 100644
  
      fn slot(id: u32) -> TouchSlot {
          TouchSlot::from(Some(id))
-@@ -272,7 +273,7 @@ mod tests {
+@@ -265,7 +266,7 @@ mod tests {
      }
  
      fn geom(x: f64, y: f64, w: f64, h: f64) -> Rectangle<f64, Logical> {
@@ -34,5 +34,5 @@ index 394eae3b..a69ead2c 100644
  
      #[test]
 -- 
-2.55.0
+2.98.0
 

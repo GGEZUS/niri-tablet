@@ -1,4 +1,4 @@
-From ed74b55aed6ffeff96a9ace23c22330adc722960 Mon Sep 17 00:00:00 2001
+From 8a7df96aa4c3bee6d6fcf84a3d1160a24930193d Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Sat, 22 Aug 2026 14:30:21 +0100
 Subject: [PATCH 08/20] =?UTF-8?q?feat(ui):=20show-touch-points=20=E2=80=94?=
@@ -23,11 +23,11 @@ texture cached per output scale like the config error notification.
 ---
  niri-config/src/gestures.rs |  29 +++
  niri-config/src/lib.rs      |   4 +-
- src/input/mod.rs            |  42 +++-
+ src/input/mod.rs            |  41 +++-
  src/niri.rs                 |  25 +-
  src/ui/mod.rs               |   1 +
  src/ui/touch_points.rs      | 462 ++++++++++++++++++++++++++++++++++++
- 6 files changed, 559 insertions(+), 4 deletions(-)
+ 6 files changed, 558 insertions(+), 4 deletions(-)
  create mode 100644 src/ui/touch_points.rs
 
 diff --git a/niri-config/src/gestures.rs b/niri-config/src/gestures.rs
@@ -88,7 +88,7 @@ index d226cfcf..48a8fec6 100644
  pub struct DndEdgeViewScroll {
      pub trigger_width: f64,
 diff --git a/niri-config/src/lib.rs b/niri-config/src/lib.rs
-index 64d9ee5e..a189a0dd 100644
+index 9afae57c..72ecba99 100644
 --- a/niri-config/src/lib.rs
 +++ b/niri-config/src/lib.rs
 @@ -49,7 +49,7 @@ pub use crate::appearance::*;
@@ -100,7 +100,7 @@ index 64d9ee5e..a189a0dd 100644
  pub use crate::input::{Input, ModKey, ScrollMethod, TrackLayout, WarpMouseToFocusMode, Xkb};
  pub use crate::layer_rule::LayerRule;
  pub use crate::layout::*;
-@@ -869,6 +869,7 @@ mod tests {
+@@ -1362,6 +1362,7 @@ mod tests {
                      trigger-width 10
                      max-speed 50
                  }
@@ -108,7 +108,7 @@ index 64d9ee5e..a189a0dd 100644
              }
  
              environment {
-@@ -1674,6 +1675,7 @@ mod tests {
+@@ -2201,6 +2202,7 @@ mod tests {
                  touchscreen_edge_swipe: TouchscreenEdgeSwipe {
                      spawn: [],
                  },
@@ -117,22 +117,21 @@ index 64d9ee5e..a189a0dd 100644
              overview: Overview {
                  zoom: 0.5,
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index 9df20451..4310914c 100644
+index 6d3976f6..0235d76c 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -7,7 +7,8 @@ use std::time::Duration;
- use calloop::timer::{TimeoutAction, Timer};
+@@ -8,7 +8,7 @@ use calloop::RegistrationToken;
  use input::event::gesture::GestureEventCoordinates as _;
  use niri_config::{
--    Action, Bind, Binds, Config, Key, ModKey, Modifiers, MruDirection, SwitchBinds, Trigger,
-+    Action, Bind, Binds, Config, Key, ModKey, Modifiers, MruDirection, ShowTouchPoints,
-+    SwitchBinds, Trigger,
+     Action, Bind, Binds, BoundAction, Config, Key, ModKey, Modifiers, MruDirection, MruFilter,
+-    MruScope, SwitchBinds, Trigger, WorkspaceReference,
++    MruScope, ShowTouchPoints, SwitchBinds, Trigger, WorkspaceReference,
  };
  use niri_ipc::LayoutSwitchTarget;
  use smithay::backend::input::{
-@@ -4071,6 +4072,17 @@ impl State {
-         };
-         let slot = evt.slot();
+@@ -4991,6 +4991,17 @@ impl State {
+ 
+         self.niri.cancel_interrupted_release_binds();
  
 +        // Touch point visualization (pure observer; never consumes events).
 +        if self.niri.config.borrow().gestures.show_touch_points != ShowTouchPoints::Off {
@@ -148,7 +147,7 @@ index 9df20451..4310914c 100644
          // Always feed touchscreen swipe gesture tracker — we need to track all
          // fingers even when smithay has an implicit touch grab on the surface.
          self.niri
-@@ -4226,6 +4238,15 @@ impl State {
+@@ -5143,6 +5154,15 @@ impl State {
          };
          let slot = evt.slot();
  
@@ -163,8 +162,8 @@ index 9df20451..4310914c 100644
 +
          // Always feed touchscreen swipe gesture tracker; run the tap action on a
          // quick multi-finger tap.
-         let timestamp = Duration::from_micros(evt.time());
-@@ -4294,6 +4315,19 @@ impl State {
+         let timestamp = Duration::from_micros(evt.time().micros());
+@@ -5211,6 +5231,19 @@ impl State {
          };
          let slot = evt.slot();
  
@@ -184,7 +183,7 @@ index 9df20451..4310914c 100644
          // Always feed touchscreen swipe gesture tracker — even during smithay's
          // implicit surface touch grab, we need all finger positions to detect
          // 3-finger swipe gestures.
-@@ -4488,6 +4522,12 @@ impl State {
+@@ -5399,6 +5432,12 @@ impl State {
          };
          // Reset the pre-grab tracker so stale state doesn't carry over.
          self.niri.touch_swipe_tracker.reset();
@@ -198,21 +197,21 @@ index 9df20451..4310914c 100644
      }
  
 diff --git a/src/niri.rs b/src/niri.rs
-index c26ab9f6..72c6434f 100644
+index 8fc34e42..ccb00920 100644
 --- a/src/niri.rs
 +++ b/src/niri.rs
-@@ -15,8 +15,8 @@ use anyhow::{bail, ensure, Context};
- use calloop::futures::Scheduler;
- use niri_config::debug::PreviewRender;
+@@ -18,8 +18,8 @@ use niri_config::input::XkbFile;
+ use niri_config::output::MaxBpc;
+ use niri_config::window_rule::VrrRule;
  use niri_config::{
--    Config, FloatOrInt, Key, Modifiers, OutputName, TrackLayout, WarpMouseToFocusMode,
+-    Bind, Config, FloatOrInt, Key, Modifiers, OutputName, TrackLayout, WarpMouseToFocusMode,
 -    WorkspaceReference, Xkb,
-+    Config, FloatOrInt, Key, Modifiers, OutputName, ShowTouchPoints, TrackLayout,
++    Bind, Config, FloatOrInt, Key, Modifiers, OutputName, ShowTouchPoints, TrackLayout,
 +    WarpMouseToFocusMode, WorkspaceReference, Xkb,
  };
  use smithay::backend::allocator::Fourcc;
- use smithay::backend::input::Keycode;
-@@ -167,6 +167,7 @@ use crate::render_helpers::{
+ use smithay::backend::input::{InputTime, Keycode};
+@@ -185,6 +185,7 @@ use crate::render_helpers::{
  use crate::screencasting::Screencasting;
  use crate::ui::config_error_notification::ConfigErrorNotification;
  use crate::ui::exit_confirm_dialog::{ExitConfirmDialog, ExitConfirmDialogRenderElement};
@@ -220,15 +219,15 @@ index c26ab9f6..72c6434f 100644
  use crate::ui::hotkey_overlay::HotkeyOverlay;
  use crate::ui::mru::{MruCloseRequest, WindowMruUi, WindowMruUiRenderElement};
  use crate::ui::screen_transition::{self, ScreenTransition};
-@@ -391,6 +392,7 @@ pub struct Niri {
+@@ -467,6 +468,7 @@ pub struct Niri {
  
      pub screenshot_ui: ScreenshotUi,
      pub config_error_notification: ConfigErrorNotification,
 +    pub touch_points: TouchPoints,
      pub hotkey_overlay: HotkeyOverlay,
      pub exit_confirm_dialog: ExitConfirmDialog,
- 
-@@ -2415,6 +2417,7 @@ impl Niri {
+     #[cfg(feature = "dbus")]
+@@ -2906,6 +2908,7 @@ impl Niri {
          let window_mru_ui = WindowMruUi::new(config.clone());
          let config_error_notification =
              ConfigErrorNotification::new(animation_clock.clone(), config.clone());
@@ -236,15 +235,15 @@ index c26ab9f6..72c6434f 100644
  
          let mut hotkey_overlay = HotkeyOverlay::new(config.clone(), mod_key);
          if !config_.hotkey_overlay.skip_at_startup {
-@@ -2607,6 +2610,7 @@ impl Niri {
+@@ -3167,6 +3170,7 @@ impl Niri {
  
              screenshot_ui,
              config_error_notification,
 +            touch_points,
              hotkey_overlay,
              exit_confirm_dialog,
- 
-@@ -4064,6 +4068,7 @@ impl Niri {
+             #[cfg(feature = "dbus")]
+@@ -4782,6 +4786,7 @@ impl Niri {
  
          self.layout.advance_animations();
          self.config_error_notification.advance_animations();
@@ -252,7 +251,7 @@ index c26ab9f6..72c6434f 100644
          self.exit_confirm_dialog.advance_animations();
          self.screenshot_ui.advance_animations();
          self.window_mru_ui.advance_animations();
-@@ -4239,6 +4244,21 @@ impl Niri {
+@@ -4957,6 +4962,21 @@ impl Niri {
              push(element.into());
          }
  
@@ -273,8 +272,8 @@ index c26ab9f6..72c6434f 100644
 +
          // If the session is locked, draw the lock surface.
          if self.is_locked() {
-             if let Some(surface) = state.lock_surface.as_ref() {
-@@ -4608,6 +4628,7 @@ impl Niri {
+             // Render without xray, which would show the unlocked contents.
+@@ -5397,6 +5417,7 @@ impl Niri {
              state.unfinished_animations_remain = self.layout.are_animations_ongoing(Some(output));
              state.unfinished_animations_remain |=
                  self.config_error_notification.are_animations_ongoing();
@@ -760,5 +759,5 @@ index 00000000..e17c919e
 +    }
 +}
 -- 
-2.55.0
+2.98.0
 

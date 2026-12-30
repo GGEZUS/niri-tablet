@@ -1,4 +1,4 @@
-From 7a5c6b05c2e1f79dd9a6c021b164339fddea75f2 Mon Sep 17 00:00:00 2001
+From bebdff201fb1bdd4bd80145003e2aaa26774209f Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Thu, 20 Aug 2026 22:02:36 +0100
 Subject: [PATCH 06/20] fix(input): count late-joining fingers and fix deadlock
@@ -16,18 +16,18 @@ Subject: [PATCH 06/20] fix(input): count late-joining fingers and fix deadlock
   the outer handle.up() (and its lock) returns.
 ---
  src/input/mod.rs                 |  8 +++++++-
- src/input/touch_swipe_grab.rs    |  9 ++++++---
+ src/input/touch_swipe_grab.rs    | 10 ++++++----
  src/input/touch_swipe_tracker.rs | 15 ++++++++++++---
  src/niri.rs                      |  4 ++++
- 4 files changed, 29 insertions(+), 7 deletions(-)
+ 4 files changed, 29 insertions(+), 8 deletions(-)
 
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index 914fdffa..9df20451 100644
+index c7022286..6d3976f6 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -4277,7 +4277,13 @@ impl State {
+@@ -5194,7 +5194,13 @@ impl State {
                  serial,
-                 time: evt.time_msec(),
+                 time: evt.time(),
              },
 -        )
 +        );
@@ -35,21 +35,28 @@ index 914fdffa..9df20451 100644
 +        // Run a deferred discrete-gesture action now that all grab callbacks
 +        // (and the seat's touch lock) have returned.
 +        if let Some(action) = self.niri.pending_touch_action.take() {
-+            self.do_action(action, false);
++            self.do_action(action, false, evt.time());
 +        }
      }
      fn on_touch_motion<I: InputBackend>(&mut self, evt: I::TouchMotionEvent) {
          let Some(handle) = self.niri.seat.get_touch() else {
 diff --git a/src/input/touch_swipe_grab.rs b/src/input/touch_swipe_grab.rs
-index ec480622..3e8704a6 100644
+index 948544b7..8ca8b406 100644
 --- a/src/input/touch_swipe_grab.rs
 +++ b/src/input/touch_swipe_grab.rs
-@@ -144,9 +144,12 @@ impl TouchSwipeGrab {
+@@ -1,6 +1,5 @@
+ use std::time::Duration;
+ 
+-use smithay::backend::input::InputTime;
+ use smithay::input::touch::{
+     DownEvent, GrabStartData as TouchGrabStartData, MotionEvent, OrientationEvent, ShapeEvent,
+     TouchGrab, TouchInnerHandle, UpEvent,
+@@ -145,9 +144,12 @@ impl TouchSwipeGrab {
                  match self.gesture {
                      GestureState::Recognizing => {}
                      GestureState::Discrete => {
 -                        if let Some(action) = self.pending_action.take() {
--                            data.do_action(action, false);
+-                            data.do_action(action, false, InputTime::now());
 -                        }
 +                        // Do NOT run the action here: we are inside a grab
 +                        // callback, with the seat's touch mutex held, and
@@ -108,10 +115,10 @@ index c18a2821..d540ae59 100644
  
      #[test]
 diff --git a/src/niri.rs b/src/niri.rs
-index 026e62c0..c26ab9f6 100644
+index 7ade46a3..8fc34e42 100644
 --- a/src/niri.rs
 +++ b/src/niri.rs
-@@ -372,6 +372,9 @@ pub struct Niri {
+@@ -446,6 +446,9 @@ pub struct Niri {
      pub gesture_swipe_3f_cumulative: Option<(f64, f64)>,
      pub touch_swipe_tracker: crate::input::touch_swipe_tracker::TouchSwipeGestureTracker,
      pub touch_edge_swipe_tracker: crate::input::touch_edge_swipe::EdgeSwipeTracker,
@@ -121,7 +128,7 @@ index 026e62c0..c26ab9f6 100644
      pub overview_scroll_swipe_gesture: ScrollSwipeGesture,
      pub vertical_wheel_tracker: ScrollTracker,
      pub horizontal_wheel_tracker: ScrollTracker,
-@@ -2587,6 +2590,7 @@ impl Niri {
+@@ -3145,6 +3148,7 @@ impl Niri {
                  3,
              ),
              touch_edge_swipe_tracker: crate::input::touch_edge_swipe::EdgeSwipeTracker::default(),
@@ -130,5 +137,5 @@ index 026e62c0..c26ab9f6 100644
              vertical_wheel_tracker: ScrollTracker::new(120),
              horizontal_wheel_tracker: ScrollTracker::new(120),
 -- 
-2.55.0
+2.98.0
 

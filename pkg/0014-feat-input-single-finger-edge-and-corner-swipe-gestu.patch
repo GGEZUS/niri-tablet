@@ -1,4 +1,4 @@
-From a38d4054233d7092c0f39b3ba1435eefd11ca86d Mon Sep 17 00:00:00 2001
+From ddd1e647b0d00f5ed9b6ee2bc40923518dd34919 Mon Sep 17 00:00:00 2001
 From: GGEZUS <coelho.b.ricardo@gmail.com>
 Date: Mon, 7 Sep 2026 23:17:11 +0100
 Subject: [PATCH 14/20] feat(input): single-finger edge and corner swipe
@@ -204,10 +204,10 @@ index 1fc31725..14e01b59 100644
 +    }
  }
 diff --git a/niri-config/src/lib.rs b/niri-config/src/lib.rs
-index fb895a72..0a87ebb0 100644
+index a3d06acf..4f9deea5 100644
 --- a/niri-config/src/lib.rs
 +++ b/niri-config/src/lib.rs
-@@ -664,6 +664,54 @@ mod tests {
+@@ -662,6 +662,54 @@ mod tests {
          assert!(!parsed.gestures.debug_log);
      }
  
@@ -262,7 +262,7 @@ index fb895a72..0a87ebb0 100644
      #[track_caller]
      fn do_parse(text: &str) -> Config {
          Config::parse_mem(text)
-@@ -885,6 +933,12 @@ mod tests {
+@@ -1378,6 +1426,12 @@ mod tests {
                      trigger-width 10
                      max-speed 50
                  }
@@ -275,7 +275,7 @@ index fb895a72..0a87ebb0 100644
                  show-touch-points "gestures"
                  debug-log
              }
-@@ -1696,7 +1750,22 @@ mod tests {
+@@ -2223,7 +2277,22 @@ mod tests {
                      },
                  },
                  touchscreen_edge_swipe: TouchscreenEdgeSwipe {
@@ -300,19 +300,19 @@ index fb895a72..0a87ebb0 100644
                  show_touch_points: Gestures,
                  debug_log: true,
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index ea42dfbd..66c0ecba 100644
+index 996cdcf9..05d91082 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -40,7 +40,7 @@ use smithay::utils::{Logical, Point, Rectangle, Transform, SERIAL_COUNTER};
- use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitor;
+@@ -46,7 +46,7 @@ use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitor;
  use smithay::wayland::pointer_constraints::{with_pointer_constraint, PointerConstraint};
- use smithay::wayland::tablet_manager::{TabletDescriptor, TabletSeatTrait};
+ use smithay::wayland::shell::wlr_layer::{self, Layer};
+ use smithay::wayland::virtual_keyboard::VirtualKeyboardDevice;
 -use touch_edge_swipe::EdgeSwipeGrab;
 +use touch_edge_swipe::{EdgeSwipeGrab, SwipeZone};
  use touch_overview_grab::TouchOverviewGrab;
  use touch_swipe_grab::TouchSwipeGrab;
  use touch_swipe_tracker::{GestureEvent, SwipeDirection};
-@@ -4211,33 +4211,35 @@ impl State {
+@@ -5130,33 +5130,35 @@ impl State {
              return;
          }
  
@@ -364,7 +364,7 @@ index ea42dfbd..66c0ecba 100644
              }
          }
  
-@@ -4635,66 +4637,69 @@ impl State {
+@@ -5551,66 +5553,69 @@ impl State {
              }
          }
  
@@ -394,7 +394,7 @@ index ea42dfbd..66c0ecba 100644
 -                            spawn_cmd
 -                        );
 -                    }
--                    self.do_action(Action::Spawn(spawn_cmd), false);
+-                    self.do_action(Action::Spawn(spawn_cmd), false, evt.time());
 -                }
 +        // Edge/corner swipe (e.g. launcher gesture).
 +        if !self.niri.touch_input_suspended {
@@ -419,7 +419,7 @@ index ea42dfbd..66c0ecba 100644
 -                    &UpEvent {
 -                        slot,
 -                        serial: up_serial,
--                        time: evt.time_msec(),
+-                        time: evt.time(),
 -                    },
 -                );
 -                handle.frame(self);
@@ -441,7 +441,7 @@ index ea42dfbd..66c0ecba 100644
 -                handle.set_grab(self, grab, serial);
 +                        // do_action() cancels active touches, releasing any grabs;
 +                        // run it before installing the swallow grab below.
-+                        self.do_action(action, false);
++                        self.do_action(action, false, evt.time());
 +
 +                        // Swallow the rest of this gesture so surfaces under the finger
 +                        // don't receive a stray drag. End the touch the client has
@@ -456,7 +456,7 @@ index ea42dfbd..66c0ecba 100644
 +                            &UpEvent {
 +                                slot,
 +                                serial: up_serial,
-+                                time: evt.time_msec(),
++                                time: evt.time(),
 +                            },
 +                        );
 +                        handle.frame(self);
@@ -491,8 +491,8 @@ index ea42dfbd..66c0ecba 100644
              }
          }
  
-@@ -5115,6 +5120,21 @@ fn allowed_when_locked(action: &Action) -> bool {
-     )
+@@ -6267,6 +6272,21 @@ fn should_record_release_bind(
+         && (!is_in_screenshot || bind_allowed_during_screenshot(bind, true))
  }
  
 +/// Action bound to a fired edge/corner swipe zone, if any.
@@ -513,9 +513,9 @@ index ea42dfbd..66c0ecba 100644
  fn allowed_during_screenshot(action: &Action) -> bool {
      matches!(
          action,
-@@ -5591,6 +5611,42 @@ mod tests {
-     use super::*;
-     use crate::animation::Clock;
+@@ -6859,6 +6879,42 @@ mod tests {
+         }
+     }
  
 +    #[test]
 +    fn edge_swipe_zone_action_lookup() {
@@ -553,11 +553,11 @@ index ea42dfbd..66c0ecba 100644
 +        );
 +    }
 +
-     #[test]
-     fn bindings_suppress_keys() {
-         let close_keysym = Keysym::q;
+     /// Returns a bind with the given trigger, modifiers, and action, and default flags.
+     fn bind(trigger: Trigger, modifiers: Modifiers, action: BoundAction) -> Bind {
+         Bind {
 diff --git a/src/input/touch_edge_swipe.rs b/src/input/touch_edge_swipe.rs
-index 800ee3d5..394eae3b 100644
+index db286d6e..dd25ee2e 100644
 --- a/src/input/touch_edge_swipe.rs
 +++ b/src/input/touch_edge_swipe.rs
 @@ -1,8 +1,10 @@
@@ -579,8 +579,8 @@ index 800ee3d5..394eae3b 100644
      TouchGrab, TouchInnerHandle, UpEvent,
  };
  use smithay::input::SeatHandler;
--use smithay::utils::{Logical, Point, Serial};
-+use smithay::utils::{Logical, Point, Rectangle, Serial};
+-use smithay::utils::{Logical, Point};
++use smithay::utils::{Logical, Point, Rectangle};
  
  use crate::niri::State;
  
@@ -774,7 +774,7 @@ index 800ee3d5..394eae3b 100644
      }
  }
  
-@@ -194,47 +271,244 @@ mod tests {
+@@ -187,47 +264,244 @@ mod tests {
          Point::from((x, y))
      }
  
@@ -1037,5 +1037,5 @@ index 800ee3d5..394eae3b 100644
      }
  }
 -- 
-2.55.0
+2.98.0
 

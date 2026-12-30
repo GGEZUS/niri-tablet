@@ -1,4 +1,4 @@
-From 09e808fbf80b8c3b66fd77977885da2e83db3597 Mon Sep 17 00:00:00 2001
+From fcd63c8f5ca81789746aed89e9ffec283ba855ba Mon Sep 17 00:00:00 2001
 From: Mario St Jr <mariostjr@noctalia.dev>
 Date: Sun, 29 Mar 2026 12:17:26 -0300
 Subject: [PATCH 01/20] feat(input): add touchscreen 3-finger swipe gestures
@@ -24,38 +24,38 @@ and spring physics as the touchpad gesture.
 Closes discussion #463.
 ---
  src/input/mod.rs                 |  84 +++++
- src/input/touch_swipe_grab.rs    | 242 ++++++++++++++
+ src/input/touch_swipe_grab.rs    | 237 ++++++++++++++
  src/input/touch_swipe_tracker.rs | 520 +++++++++++++++++++++++++++++++
  src/niri.rs                      |   4 +
- 4 files changed, 850 insertions(+)
+ 4 files changed, 845 insertions(+)
  create mode 100644 src/input/touch_swipe_grab.rs
  create mode 100644 src/input/touch_swipe_tracker.rs
 
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index f1ad4932..b11a168b 100644
+index f7660b68..dd9bf572 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
-@@ -39,6 +39,8 @@ use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitor;
- use smithay::wayland::pointer_constraints::{with_pointer_constraint, PointerConstraint};
- use smithay::wayland::tablet_manager::{TabletDescriptor, TabletSeatTrait};
+@@ -46,6 +46,8 @@ use smithay::wayland::pointer_constraints::{with_pointer_constraint, PointerCons
+ use smithay::wayland::shell::wlr_layer::{self, Layer};
+ use smithay::wayland::virtual_keyboard::VirtualKeyboardDevice;
  use touch_overview_grab::TouchOverviewGrab;
 +use touch_swipe_grab::TouchSwipeGrab;
 +use touch_swipe_tracker::{GestureEvent, SwipeDirection};
  
  use self::move_grab::MoveGrab;
  use self::pick_color_grab::PickColorGrab;
-@@ -66,6 +68,8 @@ pub mod spatial_movement_grab;
+@@ -78,6 +80,8 @@ pub mod scroll_tracker;
+ pub mod spatial_movement_grab;
  pub mod swipe_tracker;
  pub mod touch_overview_grab;
- pub mod touch_resize_grab;
 +pub mod touch_swipe_grab;
 +pub mod touch_swipe_tracker;
  
  use backend_ext::{NiriInputBackend as InputBackend, NiriInputDevice as _};
  
-@@ -4065,6 +4069,10 @@ impl State {
-         };
-         let slot = evt.slot();
+@@ -4985,6 +4989,10 @@ impl State {
+ 
+         self.niri.cancel_interrupted_release_binds();
  
 +        // Always feed touchscreen swipe gesture tracker — we need to track all
 +        // fingers even when smithay has an implicit touch grab on the surface.
@@ -64,18 +64,18 @@ index f1ad4932..b11a168b 100644
          let serial = SERIAL_COUNTER.next_serial();
  
          let under = self.niri.contents_under(pos);
-@@ -4193,6 +4201,10 @@ impl State {
+@@ -5110,6 +5118,10 @@ impl State {
          };
          let slot = evt.slot();
  
 +        // Always feed touchscreen swipe gesture tracker.
-+        let timestamp = Duration::from_micros(evt.time());
++        let timestamp = Duration::from_micros(evt.time().micros());
 +        self.niri.touch_swipe_tracker.touch_up(slot, timestamp);
 +
          if let Some(capture) = self.niri.screenshot_ui.pointer_up(Some(slot)) {
              if capture {
                  self.confirm_screenshot(true);
-@@ -4220,6 +4232,76 @@ impl State {
+@@ -5137,6 +5149,76 @@ impl State {
          };
          let slot = evt.slot();
  
@@ -83,7 +83,7 @@ index f1ad4932..b11a168b 100644
 +        // implicit surface touch grab, we need all finger positions to detect
 +        // 3-finger swipe gestures.
 +        {
-+            let timestamp = Duration::from_micros(evt.time());
++            let timestamp = Duration::from_micros(evt.time().micros());
 +            if let Some(gesture_ev) = self
 +                .niri
 +                .touch_swipe_tracker
@@ -151,8 +151,8 @@ index f1ad4932..b11a168b 100644
 +
          if let Some(output) = self.niri.screenshot_ui.selection_output().cloned() {
              let geom = self.niri.global_space.output_geometry(&output).unwrap();
-             let mut point = (pos - geom.loc.to_f64())
-@@ -4268,6 +4350,8 @@ impl State {
+             let point = (pos - geom.loc.to_f64())
+@@ -5179,6 +5261,8 @@ impl State {
          let Some(handle) = self.niri.seat.get_touch() else {
              return;
          };
@@ -163,10 +163,10 @@ index f1ad4932..b11a168b 100644
  
 diff --git a/src/input/touch_swipe_grab.rs b/src/input/touch_swipe_grab.rs
 new file mode 100644
-index 00000000..23dafcc6
+index 00000000..3c8184b7
 --- /dev/null
 +++ b/src/input/touch_swipe_grab.rs
-@@ -0,0 +1,242 @@
+@@ -0,0 +1,237 @@
 +use std::time::Duration;
 +
 +use smithay::input::touch::{
@@ -175,7 +175,7 @@ index 00000000..23dafcc6
 +};
 +use smithay::input::SeatHandler;
 +use smithay::output::Output;
-+use smithay::utils::{Logical, Point, Serial};
++use smithay::utils::{Logical, Point};
 +
 +use crate::input::touch_swipe_tracker::{GestureEvent, SwipeDirection, TouchSwipeGestureTracker};
 +use crate::niri::State;
@@ -327,9 +327,8 @@ index 00000000..23dafcc6
 +        handle: &mut TouchInnerHandle<'_, State>,
 +        _focus: Option<(<State as SeatHandler>::TouchFocus, Point<f64, Logical>)>,
 +        event: &DownEvent,
-+        seq: Serial,
 +    ) {
-+        handle.down(data, None, event, seq);
++        handle.down(data, None, event);
 +
 +        let ev = self.tracker.touch_down(event.slot, event.location);
 +        if self.handle_gesture_event(ev, data) {
@@ -342,11 +341,10 @@ index 00000000..23dafcc6
 +        data: &mut State,
 +        handle: &mut TouchInnerHandle<'_, State>,
 +        event: &UpEvent,
-+        seq: Serial,
 +    ) {
-+        handle.up(data, event, seq);
++        handle.up(data, event);
 +
-+        let timestamp = Duration::from_millis(u64::from(event.time));
++        let timestamp = Duration::from_micros(event.time.micros());
 +        let ev = self.tracker.touch_up(event.slot, timestamp);
 +        if self.handle_gesture_event(ev, data) {
 +            handle.unset_grab(self, data);
@@ -359,11 +357,10 @@ index 00000000..23dafcc6
 +        handle: &mut TouchInnerHandle<'_, State>,
 +        _focus: Option<(<State as SeatHandler>::TouchFocus, Point<f64, Logical>)>,
 +        event: &MotionEvent,
-+        seq: Serial,
 +    ) {
-+        handle.motion(data, None, event, seq);
++        handle.motion(data, None, event);
 +
-+        let timestamp = Duration::from_millis(u64::from(event.time));
++        let timestamp = Duration::from_micros(event.time.micros());
 +        let ev = self
 +            .tracker
 +            .touch_motion(event.slot, event.location, timestamp);
@@ -372,12 +369,12 @@ index 00000000..23dafcc6
 +        }
 +    }
 +
-+    fn frame(&mut self, data: &mut State, handle: &mut TouchInnerHandle<'_, State>, seq: Serial) {
-+        handle.frame(data, seq);
++    fn frame(&mut self, data: &mut State, handle: &mut TouchInnerHandle<'_, State>) {
++        handle.frame(data);
 +    }
 +
-+    fn cancel(&mut self, data: &mut State, handle: &mut TouchInnerHandle<'_, State>, seq: Serial) {
-+        handle.cancel(data, seq);
++    fn cancel(&mut self, data: &mut State, handle: &mut TouchInnerHandle<'_, State>) {
++        handle.cancel(data);
 +        handle.unset_grab(self, data);
 +    }
 +
@@ -386,9 +383,8 @@ index 00000000..23dafcc6
 +        data: &mut State,
 +        handle: &mut TouchInnerHandle<'_, State>,
 +        event: &ShapeEvent,
-+        seq: Serial,
 +    ) {
-+        handle.shape(data, event, seq);
++        handle.shape(data, event);
 +    }
 +
 +    fn orientation(
@@ -396,9 +392,8 @@ index 00000000..23dafcc6
 +        data: &mut State,
 +        handle: &mut TouchInnerHandle<'_, State>,
 +        event: &OrientationEvent,
-+        seq: Serial,
 +    ) {
-+        handle.orientation(data, event, seq);
++        handle.orientation(data, event);
 +    }
 +
 +    fn start_data(&self) -> &TouchGrabStartData<State> {
@@ -936,19 +931,19 @@ index 00000000..b0a87637
 +    }
 +}
 diff --git a/src/niri.rs b/src/niri.rs
-index ec40e01c..3a9f9c53 100644
+index d89cfd24..411367fa 100644
 --- a/src/niri.rs
 +++ b/src/niri.rs
-@@ -370,6 +370,7 @@ pub struct Niri {
-     pub pointer_inside_hot_corner: bool,
+@@ -444,6 +444,7 @@ pub struct Niri {
+     pub pointer_constraint_position_hint: Option<Point<f64, Logical>>,
      pub tablet_cursor_location: Option<Point<f64, Logical>>,
      pub gesture_swipe_3f_cumulative: Option<(f64, f64)>,
 +    pub touch_swipe_tracker: crate::input::touch_swipe_tracker::TouchSwipeGestureTracker,
      pub overview_scroll_swipe_gesture: ScrollSwipeGesture,
      pub vertical_wheel_tracker: ScrollTracker,
      pub horizontal_wheel_tracker: ScrollTracker,
-@@ -2581,6 +2582,9 @@ impl Niri {
-             pointer_inside_hot_corner: false,
+@@ -3139,6 +3140,9 @@ impl Niri {
+             pointer_constraint_position_hint: None,
              tablet_cursor_location: None,
              gesture_swipe_3f_cumulative: None,
 +            touch_swipe_tracker: crate::input::touch_swipe_tracker::TouchSwipeGestureTracker::new(
@@ -958,5 +953,5 @@ index ec40e01c..3a9f9c53 100644
              vertical_wheel_tracker: ScrollTracker::new(120),
              horizontal_wheel_tracker: ScrollTracker::new(120),
 -- 
-2.55.0
+2.98.0
 
