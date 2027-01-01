@@ -1,0 +1,144 @@
+From: niri-tablet touch independence work
+Subject: [PATCH] feat(input): touch input independent of pointer and focus
+
+Stock niri focuses the window or output under the finger on every touch-down
+and hides the pointer until the next mouse move, which fights a mouse-and-
+touchscreen setup: tapping the panel pulls the keyboard focus (and the typing)
+away from the main screen.
+
+Add two `input { touch { } }` flags, both off by default so existing configs
+keep the upstream behavior:
+
+- `no-focus-on-touch`: touch-down no longer activates the window under the
+  finger nor focuses the output under it. Touch events are still delivered to
+  the surface under the finger.
+- `keep-pointer`: the pointer is not hidden while a finger is on the screen.
+
+diff --git a/niri-config/src/input.rs b/niri-config/src/input.rs
+--- a/niri-config/src/input.rs
++++ b/niri-config/src/input.rs
+@@ -377,6 +377,19 @@
+     pub calibration_matrix: Option<Vec<f32>>,
+     #[knuffel(child, unwrap(argument))]
+     pub map_to_output: Option<String>,
++    /// A finger on the screen will not focus the window or output under it.
++    ///
++    /// Use this to drive a touchscreen as a secondary input surface: taps and
++    /// drags reach the app under the finger, but the keyboard focus and the
++    /// active output stay where they are.
++    #[knuffel(child)]
++    pub no_focus_on_touch: bool,
++    /// The pointer will not be hidden while a finger is on the screen.
++    ///
++    /// Use this when a mouse and a touchscreen are used together, so touching
++    /// the screen never makes the cursor disappear.
++    #[knuffel(child)]
++    pub keep_pointer: bool,
+ }
+ 
+ #[derive(knuffel::Decode, Debug, Clone, Copy, PartialEq)]
+diff --git a/src/input/mod.rs b/src/input/mod.rs
+--- a/src/input/mod.rs
++++ b/src/input/mod.rs
+@@ -4125,6 +4125,12 @@
+         };
+         let slot = evt.slot();
+ 
++        // Touch independence flags: input { touch { no-focus-on-touch keep-pointer } }.
++        let (no_focus_on_touch, keep_pointer) = {
++            let touch = &self.niri.config.borrow().input.touch;
++            (touch.no_focus_on_touch, touch.keep_pointer)
++        };
++
+         self.sync_touch_debug_log();
+ 
+         // Touch point visualization (pure observer; never consumes events).
+@@ -4207,7 +4213,9 @@
+ 
+         if self.niri.touch_input_suspended {
+             // The gesture owns this sequence: swallow delivery to surfaces.
+-            self.niri.pointer_visibility = PointerVisibility::Disabled;
++            if !keep_pointer {
++                self.niri.pointer_visibility = PointerVisibility::Disabled;
++            }
+             return;
+         }
+ 
+@@ -4324,7 +4332,9 @@
+                 );
+                 handle.set_grab(self, grab, serial);
+             } else if let Some((window, _)) = under.window {
+-                self.niri.layout.activate_window(&window);
++                if !no_focus_on_touch {
++                    self.niri.layout.activate_window(&window);
++                }
+ 
+                 // Check if we need to start a touch move grab.
+                 if mod_down {
+@@ -4343,7 +4353,9 @@
+                 // FIXME: granular.
+                 self.niri.queue_redraw_all();
+             } else if let Some(output) = under.output {
+-                self.niri.layout.focus_output(&output);
++                if !no_focus_on_touch {
++                    self.niri.layout.focus_output(&output);
++                }
+ 
+                 // FIXME: granular.
+                 self.niri.queue_redraw_all();
+@@ -4363,7 +4375,9 @@
+         );
+ 
+         // We're using touch, hide the pointer.
+-        self.niri.pointer_visibility = PointerVisibility::Disabled;
++        if !keep_pointer {
++            self.niri.pointer_visibility = PointerVisibility::Disabled;
++        }
+     }
+     fn on_touch_up<I: InputBackend>(&mut self, evt: I::TouchUpEvent) {
+         let Some(handle) = self.niri.seat.get_touch() else {
+@@ -4752,7 +4766,9 @@
+                         handle.set_grab(self, grab, serial);
+ 
+                         // We're using touch, hide the pointer.
+-                        self.niri.pointer_visibility = PointerVisibility::Disabled;
++                        if !self.niri.config.borrow().input.touch.keep_pointer {
++                            self.niri.pointer_visibility = PointerVisibility::Disabled;
++                        }
+                         return;
+                     } else {
+                         // Unbound zone: no grab, no action. The tracker drops this
+diff --git a/docs/wiki/Configuration:-Input.md b/docs/wiki/Configuration:-Input.md
+--- a/docs/wiki/Configuration:-Input.md
++++ b/docs/wiki/Configuration:-Input.md
+@@ -98,6 +98,8 @@
+         // off
+         map-to-output "eDP-1"
+         // calibration-matrix 1.0 0.0 0.0 0.0 1.0 0.0
++        // no-focus-on-touch
++        // keep-pointer
+     }
+ 
+     // disable-power-key-handling
+@@ -286,6 +288,21 @@
+ 
+ - `map-to-focused-output`: <sup>Since: 26.04</sup> will map the tablet to the focused output, takes precedence over `map-to-output`.
+ 
++Settings specific to `touch`:
++
++- `no-focus-on-touch`: a finger on the screen will not focus the window or the output under it, so touch input reaches the app under your finger without pulling the keyboard focus and the active output away from whatever you were doing on another screen. Focus then only follows the mouse and the keyboard shortcuts.
++- `keep-pointer`: the pointer will not be hidden while a finger is on the screen, so a mouse and a touchscreen can be used together without the cursor disappearing every time you touch the panel.
++
++```kdl
++input {
++    touch {
++        map-to-output "DP-1"
++        no-focus-on-touch
++        keep-pointer
++    }
++}
++```
++
+ ### General Settings
+ 
+ These settings are not specific to a particular input device.
