@@ -9,7 +9,7 @@
 # rustc's default lld they break linking of the libspa static C shim.
 pkgname=niri-tablet
 pkgver=26.04.20.gef77de00
-pkgrel=4
+pkgrel=5
 pkgdesc='A scrollable-tiling Wayland compositor, with touchscreen gestures'
 url='https://github.com/GGEZUS/niri-tablet'
 arch=('x86_64' 'aarch64')
@@ -45,6 +45,7 @@ source=(
     '0019-feat-gestures-derive-the-tap-flick-tier-from-fingers.patch'
     '0020-feat-gestures-swipe-more-left-right-for-extra-finger.patch'
     '0021-feat-input-touch-independent-of-pointer-and-focus.patch'
+    '0022-fix-input-reject-xdg-activation-tokens-minted-from-touch-serials.patch'
 )
 sha256sums=(
     'SKIP'
@@ -69,6 +70,7 @@ sha256sums=(
     '31db31426ba08566862a3900f0c62a258cb51a7fc169c6e4e456690d2117f43a'
     '22d206b430c33fadedd63583e624bc712e2a0d1daa867894e2516e8ae4e3912b'
     '811c8a0adad82c0088cd4d3c36ac4f0ec675945e17ad1d4e3dc4930c85250a52'
+    'c03d12938580d9df007189085dffa5ea1009d744401b12a7782609869a91e48d'
 )
 # Keep debug symbols on purpose: a compositor panic takes the whole session
 # down, and the journal backtrace is only readable with them (~128 MB binary

@@ -1,0 +1,117 @@
+From: niri-tablet touch independence work
+Subject: [PATCH] fix(input): reject xdg-activation tokens minted from touch serials
+
+no-focus-on-touch stops the compositor from focusing the window or the
+output under a touch-down, but a second path still moved keyboard focus:
+clients that request activation on tap (Chromium/Electron among them)
+send an xdg-activation token carrying the touch-down serial. niri
+validates such serials against the keyboard and pointer last-enter
+serials only, and a fresh touch serial is always newer than both, so the
+token passed and the tap pulled the focus (and the keyboard) away —
+e.g. tapping an Electron window on a second screen while a game holds
+the keyboard.
+
+Track the serial and time of the most recent client-visible touch-down
+and touch-up in `touch_activation_guard`, and in token_created(), when
+no-focus-on-touch is on, reject tokens whose serial is no older than the
+last touch serial within a one-second window. Mouse-click activation is
+untouched (no touch event precedes it), and tokens minted long after the
+tap are not affected.
+
+--- a/src/niri.rs
++++ b/src/niri.rs
+@@ -68,8 +68,8 @@
+ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+ use smithay::reexports::wayland_server::{Client, Display, DisplayHandle, Resource};
+ use smithay::utils::{
+-    ClockSource, IsAlive as _, Logical, Monotonic, Physical, Point, Rectangle, Scale, Size,
+-    Transform, SERIAL_COUNTER,
++    ClockSource, IsAlive as _, Logical, Monotonic, Physical, Point, Rectangle, Scale, Serial,
++    Size, Transform, SERIAL_COUNTER,
+ };
+ use smithay::wayland::background_effect::BackgroundEffectState;
+ use smithay::wayland::compositor::{
+@@ -381,6 +381,13 @@
+     /// the last finger lifts, so apps don't pinch-zoom or drag-select from the
+     /// early phase of one of our gestures.
+     pub touch_input_suspended: bool,
++    /// Serial and time of the most recent client-visible touchscreen
++    /// touch-down/up. `token_created()` uses it to reject xdg-activation
++    /// tokens minted from touch serials while `no-focus-on-touch` is on:
++    /// clients like Chromium/Electron request activation with the touch-down
++    /// serial, and the stock serial check (keyboard/pointer last-enter) lets
++    /// any fresh touch serial through, moving keyboard focus on a tap.
++    pub touch_activation_guard: Option<(Serial, Instant)>,
+     pub overview_scroll_swipe_gesture: ScrollSwipeGesture,
+     pub vertical_wheel_tracker: ScrollTracker,
+     pub horizontal_wheel_tracker: ScrollTracker,
+@@ -2601,6 +2608,7 @@
+             touch_edge_swipe_tracker: crate::input::touch_edge_swipe::EdgeSwipeTracker::default(),
+             pending_touch_action: None,
+             touch_input_suspended: false,
++            touch_activation_guard: None,
+             overview_scroll_swipe_gesture: ScrollSwipeGesture::new(),
+             vertical_wheel_tracker: ScrollTracker::new(120),
+             horizontal_wheel_tracker: ScrollTracker::new(120),
+--- a/src/input/mod.rs
++++ b/src/input/mod.rs
+@@ -4255,6 +4255,12 @@
+ 
+         let under = self.niri.contents_under(pos);
+ 
++        // Remember this touch-down's serial: token_created() rejects
++        // xdg-activation tokens minted from touch serials while
++        // no-focus-on-touch is on (Chromium/Electron request activation on
++        // tap, which would otherwise pull keyboard focus).
++        self.niri.touch_activation_guard = Some((serial, std::time::Instant::now()));
++
+         let mod_key = self.backend.mod_key(&self.niri.config.borrow());
+ 
+         if self.niri.screenshot_ui.is_open() {
+@@ -4456,6 +4462,9 @@
+             }
+ 
+             let serial = SERIAL_COUNTER.next_serial();
++            // Refresh the activation guard on lift too: clients sometimes
++            // request activation on release rather than on press.
++            self.niri.touch_activation_guard = Some((serial, std::time::Instant::now()));
+             handle.up(
+                 self,
+                 &UpEvent {
+--- a/src/handlers/mod.rs
++++ b/src/handlers/mod.rs
+@@ -812,6 +812,23 @@
+             return true;
+         }
+ 
++        // Touch independence: a touch-down/up serial is always newer than the
++        // pointer's last-enter serial, so the checks above let clients mint a
++        // valid activation token from a touch serial — Chromium/Electron do
++        // exactly that on tap, and the activation would pull keyboard focus
++        // right back. With no-focus-on-touch, reject tokens minted from a
++        // recent touch serial; mouse clicks (no touch down recently) still
++        // activate as before.
++        if self.niri.config.borrow().input.touch.no_focus_on_touch {
++            if let Some((touch_serial, at)) = self.niri.touch_activation_guard {
++                if at.elapsed() < Duration::from_secs(1)
++                    && serial.is_no_older_than(&touch_serial)
++                {
++                    return false;
++                }
++            }
++        }
++
+         false
+     }
+ 
+--- a/docs/wiki/Configuration:-Input.md
++++ b/docs/wiki/Configuration:-Input.md
+@@ -290,7 +290,7 @@
+ 
+ Settings specific to `touch`:
+ 
+-- `no-focus-on-touch`: a finger on the screen will not focus the window or the output under it, so touch input reaches the app under your finger without pulling the keyboard focus and the active output away from whatever you were doing on another screen. Focus then only follows the mouse and the keyboard shortcuts.
++- `no-focus-on-touch`: a finger on the screen will not focus the window or the output under it, so touch input reaches the app under your finger without pulling the keyboard focus and the active output away from whatever you were doing on another screen. Focus then only follows the mouse and the keyboard shortcuts. Touch taps also cannot hand keyboard focus to an app through xdg-activation: clients that request activation on tap (Chromium/Electron) have such tokens rejected, so tapping a window while a game holds the keyboard never moves focus.
+ - `keep-pointer`: the pointer will not be hidden while a finger is on the screen, so a mouse and a touchscreen can be used together without the cursor disappearing every time you touch the panel.
+ 
+ ```kdl
